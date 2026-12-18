@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="{{ lang }}">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#090D14">
+    <meta name="estatewise-build" content="{{ build_version }}">
+    <meta name="csrf-token" content="{{ csrf }}">
+    <title>{{ title }} | EstateWise AI</title>
+    <link rel="manifest" href="/manifest.webmanifest">
+    <link rel="icon" href="{{ url_for('static', filename='pwa/icon-192.png') }}">
+    <link rel="apple-touch-icon" href="{{ url_for('static', filename='pwa/icon-180.png') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    {% if page in ('history','forecast') %}<script defer src="{{ url_for('static', filename='vendor/chart.umd.js') }}"></script>{% endif %}
+    <script type="module" src="{{ url_for('static', filename='js/script.js') }}"></script>
+    {% if page == 'decision' %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/decision.css') }}">
+    <script type="module" src="{{ url_for('static', filename='js/decision.js') }}"></script>
+    {% endif %}
+    {% if page == 'market' %}<script type="module" src="{{ url_for('static', filename='js/marketplace.js') }}"></script>{% endif %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/navigation.css') }}">
+    <link rel="stylesheet" href="/static/css/market-design.css">
+    <link rel="stylesheet" href="/static/css/blue.css">
+    {% if page == 'home' %}
+    <link rel="stylesheet" href="/static/css/villa-tour.css">
+    <link rel="stylesheet" href="/static/css/tutorial.css">
+    <script defer src="/static/js/tutorial.js"></script>
+    <script type="module" src="/static/js/scenes.js"></script>
+    {% endif %}
+</head>
+<body>
+<a class="skip" href="#app">{{ t('Skip to content') }}</a>
+{% macro navigation_group(label, links) %}
+<div class="navigation-group">
+    <strong>{{ t(label) }}</strong>
+    {% for name, text in links %}
+    <a href="{{ url_for(name) }}"{% if request.endpoint == name %} aria-current="page"{% endif %}>{{ t(text) }}</a>
+    {% endfor %}
+</div>
+{% endmacro %}
+{% set tools = [('compare','Compare Properties'), ('decision','Decision Assistant'),
+                ('history','Market Trends'), ('forecast','Future Price Trends')] %}
+{% set information = [('about','About Us'), ('data','Data and Model Information')] %}
+<header class="site-header" id="top" tabindex="-1">
+    <div class="shell header-inner">
+        <a class="brand" href="{{ url_for('home') }}" lang="en">
+            <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5">
+                <path d="M1 12 20 4v23H3m4 0V12l22 4v11h-5M12 27V17l4 1v9"/>
+            </svg>
+            <span>EstateWise <b>AI</b></span>
+        </a>
+        <a class="quick-buy" href="{{ url_for('market.browse') }}"{% if screen == 'browse' %} aria-current="page"{% endif %}>{{ t('Buy Property') }}</a>
+        <button type="button" id="navigation-toggle" class="menu-toggle button secondary" aria-expanded="false" aria-controls="main-nav">{{ t('Menu') }}</button>
+        <nav id="main-nav" aria-label="{{ t('Main navigation') }}">
+            <a href="{{ url_for('home') }}"{% if page == 'home' %} aria-current="page"{% endif %}>{{ t('Home') }}</a>
+            <a class="nav-buy" href="{{ url_for('market.browse') }}"{% if screen == 'browse' %} aria-current="page"{% endif %}>{{ t('Buy Property') }}</a>
+            <a href="{{ url_for('market.edit') }}"{% if request.path == '/sell' %} aria-current="page"{% endif %}>{{ t('Sell Property') }}</a>
+            {% set shortcuts = [('estimate','Check Price'), ('saved','Saved Properties')] %}
+            {% for name, label in shortcuts %}
+            <a class="wide-shortcut" href="{{ url_for(name) }}"{% if page == name %} aria-current="page"{% endif %}>{{ t(label) }}</a>
+            {% endfor %}
+            <details class="nav-more"><summary>{{ t('More') }}</summary><div class="nav-more-links">
+                <div>
+                    {{ navigation_group('Price tools', tools) }}
+                    <div class="navigation-group compact-shortcuts">
+                        {% for name, label in shortcuts %}
+                        <a href="{{ url_for(name) }}"{% if page == name %} aria-current="page"{% endif %}>{{ t(label) }}</a>
+                        {% endfor %}
+                    </div>
+                </div>
+                <div>
+                    {{ navigation_group('Properties', [('find','Demo Properties'), ('market.dashboard','My Properties')]) }}
+                    {{ navigation_group('About EstateWise', information) }}
+                </div>
+            </div></details>
+            <a class="account-link" href="{{ url_for('market.dashboard' if session.get('market_session') else 'market.login') }}">{{ t('My Properties' if session.get('market_session') else 'Log in') }}</a>
+            {% if not session.get('market_session') %}
+            <a class="register-link" href="/register">{{ 'నమోదు' if lang == 'te' else 'Register' }}</a>
+            {% endif %}
+        </nav>
+        <div class="languages" aria-label="{{ t('Language') }}">
+            {% for code, name in [('en','English'), ('te','తెలుగు')] %}
+            <a href="{{ request.path }}?{{ dict(request.args, lang=code) | urlencode }}" lang="{{ code }}" hreflang="{{ code }}"{% if lang == code %} aria-current="true"{% endif %}>{{ name }}</a>
+            {% endfor %}
+        </div>
+    </div>
+</header>
+<p id="network-notice" class="network-notice" role="status" hidden>{{ t('You are offline. Reconnect to search or load results.') }}</p>
+<main id="app" tabindex="-1" data-page="{{ page }}" data-property-id="{{ property_id or '' }}" data-categories="{{ categories | tojson | forceescape }}" data-labels="{{ labels | tojson | forceescape }}">
+    {% block content %}{% endblock %}
+</main>
+{% if page == 'property_page' or screen in ('preview','detail') %}
+<dialog id="property-gallery" aria-labelledby="gallery-title">
+    <div class="gallery-header"><h2 id="gallery-title">{{ t('Property photos') }}</h2>
+    <form method="dialog"><button class="button secondary" autofocus>{{ t('Close gallery') }}</button></form></div>
+    <img data-gallery-image alt="">
+    <div class="gallery-controls">
+        <button type="button" class="button secondary" data-gallery-previous>{{ t('Previous photo') }}</button>
+        <p data-gallery-count role="status"></p>
+        <button type="button" class="button secondary" data-gallery-next>{{ t('Next photo') }}</button>
+    </div>
+</dialog>
+{% endif %}
+<footer class="site-footer">
+    <div class="shell footer-inner">
+        <div class="footer-identity">
+            <a class="brand" href="{{ url_for('home') }}" lang="en">EstateWise AI</a>
+            <p>{{ t('Explore houses, apartments and lands in Andhra Pradesh and Telangana.') }}</p>
+            <button type="button" id="install-app" class="button secondary" hidden>{{ t('Install app') }}</button>
+        </div>
+        <nav aria-label="{{ t('More information') }}">
+            {{ navigation_group('Properties', [('market.browse','Browse seller listings'), ('find','Demo Properties'),
+                                               ('saved','Saved Properties'), ('market.edit','Sell Property'),
+                                               ('market.dashboard','My Properties')]) }}
+            {{ navigation_group('Price tools', [('estimate','Check Price')] + tools) }}
+            {{ navigation_group('About EstateWise', information) }}
+        </nav>
+        <div class="footer-meta">
+            <small class="build-version">{{ build_version }}</small>
+            <a href="#top">{{ t('Back to top') }} <span aria-hidden="true">↑</span></a>
+        </div>
+    </div>
+</footer>
+</body>
+</html>

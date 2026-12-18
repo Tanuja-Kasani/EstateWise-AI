@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-token" content="{{ csrf }}">
+    <title>EstateWise AI | Property intelligence</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script defer src="{{ url_for('static', filename='vendor/chart.umd.js') }}"></script>
+    <script type="module" src="{{ url_for('static', filename='js/script.js') }}"></script>
+</head>
+<body>
+<a class="skip" href="#home">Skip to content</a>
+<header class="site-header">
+    <div class="shell header-inner">
+        <a class="brand" href="#home"><span class="brand-icon" aria-hidden="true">⌂</span><span>EstateWise <b>AI</b></span></a>
+        <nav aria-label="Main navigation">
+            <a href="#discover">Discover</a><a href="#predict">Valuation</a><a href="#compare">Compare</a>
+            <a href="#history">Market insights</a><a href="#saved" class="nav-saved">Saved properties</a>
+        </nav>
+    </div>
+</header>
+<main id="app" data-categories="{{ categories | tojson | forceescape }}">
+    <section id="home" class="hero shell">
+        <div class="hero-copy">
+            <p class="eyebrow">ANDHRA PRADESH · TELANGANA</p>
+            <h1>Find a place worth <em>calling home.</em></h1>
+            <p>Explore properties by budget and location, compare your shortlist, and see how housing indices have changed over time.</p>
+            <div class="actions"><a class="button" href="#discover">Explore properties <span aria-hidden="true">↗</span></a><a class="button secondary" href="#predict">Estimate a price</a></div>
+            <p class="caption">Property records and valuations use synthetic demonstration data.</p>
+        </div>
+        <figure class="hero-image">
+            <img src="{{ url_for('static', filename='images/estate-hero.webp') }}" alt="Illustration of a contemporary villa framed by greenery" width="1200" height="800">
+            <figcaption>Architectural illustration</figcaption>
+        </figure>
+    </section>
+    <div class="summary-band">
+        <div class="shell summary-grid">
+            <div><strong>10,000</strong><span>Synthetic property records</span></div>
+            <div><strong>6</strong><span>Property categories</span></div>
+            <div><strong>2</strong><span>States in the location directory</span></div>
+            <div><strong>BIS</strong><span>Historical housing indices</span></div>
+        </div>
+    </div>
+    {% macro category() %}
+    <label>Property category<select name="property_category">
+        <option>Apartments</option>
+        {% for name in categories if name != 'Apartments' %}<option>{{ name }}</option>{% endfor %}
+    </select></label>
+    {% endmacro %}
+    {% macro unit_select(name='area_unit') %}
+    <label>Area unit<select name="{{ name }}">
+        {% for unit in units %}<option>{{ unit }}</option>{% endfor %}
+    </select></label>
+    {% endmacro %}
+    {% macro locations(prefix) %}
+    <fieldset class="location-fields" data-locations>
+        <legend>Location</legend>
+        <div class="fields">
+            {% for kind in ('state', 'district', 'mandal', 'village') %}
+            <label>{{ kind | capitalize }}<select id="{{ prefix }}-{{ kind }}" data-level="{{ kind }}" disabled><option value="">Select {{ kind }}</option></select></label>
+            {% endfor %}
+        </div>
+        <p data-location-status class="caption" role="status"></p>
+        <div class="location-search">
+            <label>Find a location by name<input type="search" data-location-query maxlength="100" placeholder="Village, mandal or district"></label>
+            <button class="button secondary" type="button" data-location-search>Find location</button>
+        </div>
+        <ul class="location-results" data-location-results hidden></ul>
+    </fieldset>
+    {% endmacro %}
+    {% macro road(name, label) %}
+    <label>{{ label }}<select name="{{ name }}"><option value="">Any road</option><option value="paved">Paved</option><option value="gravel">Gravel</option><option value="unpaved">Unpaved</option></select></label>
+    {% endmacro %}
+    {% macro agriculture() %}
+    <label data-for="agriculture">Irrigation<select name="irrigation"><option value="">Unspecified</option><option value="irrigated">Irrigated</option><option value="rainfed">Rainfed</option></select></label>
+    <label data-for="agriculture">Water source<select name="water_source"><option value="">Unspecified</option><option value="borewell">Borewell</option><option value="canal">Canal</option><option value="farm_pond">Farm pond</option><option value="rainfed_only">Rainfed only</option></select></label>
+    {% endmacro %}
+    <section id="discover" class="shell section">
+        <div class="section-head"><p class="eyebrow">PROPERTY DISCOVERY</p><h2>Find your next shortlist</h2><p>Search a chosen location or let your budget guide you across both states.</p></div>
+        <form id="discovery-form" class="panel">
+            <div class="fields">
+                <label>Search mode<select name="mode"><option value="fixed">Fixed location</option><option value="flexible">Flexible location</option></select></label>
+                {{ category() }}
+                <label>Minimum budget (INR)<input name="min_budget_inr" type="number" min="0" step="1" placeholder="Optional"></label>
+                <label>Maximum budget (INR)<input name="max_budget_inr" type="number" min="1" step="1" required placeholder="e.g. 9000000"></label>
+            </div>
+            {{ locations('discover') }}
+            <details class="filter-details"><summary>Area, requirements and preferences</summary>
+                <div class="fields">
+                    <label>Minimum area<input name="min_area" type="number" min="0.01" step="any"></label>
+                    <label>Maximum area<input name="max_area" type="number" min="0.01" step="any"></label>
+                    {{ unit_select() }}
+                    <label data-for="residential">Required BHK<input name="bhk" type="number" min="1" step="1"></label>
+                    <label data-for="built">Required amenities<input name="required_amenities" placeholder="e.g. lift;security"></label>
+                    <label data-for="built">Preferred amenities<input name="preferred_amenities" placeholder="e.g. covered_parking"></label>
+                    {{ road('required_road_access', 'Required road access') }}
+                    {{ road('preferred_road_access', 'Preferred road access') }}
+                    {{ agriculture() }}
+                </div>
+            </details>
+            <div class="actions">
+                <button class="button" type="submit">Search properties <span aria-hidden="true">↗</span></button>
+                <label class="checkbox"><input name="allow_alternatives" type="checkbox"> Show relaxed alternatives if needed</label>
+            </div>
+        </form>
+        <div class="result-bar"><p id="discovery-status" role="status">Set a budget to search the demonstration catalogue.</p>
+            <label>Sort results<select id="discovery-sort"><option value="best_match">Best match</option><option value="price_asc">Lowest asking price</option><option value="price_desc">Highest asking price</option><option value="area_desc">Largest area</option></select></label>
+        </div>
+        <div id="suggested-locations"></div>
+        <div id="property-results" class="cards"></div>
+        <button id="load-more" class="button secondary" type="button" hidden>Load more properties</button>
+    </section>
+    <section id="predict" class="section tint">
+        <div class="shell">
+            <div class="section-head"><p class="eyebrow">PRICE ESTIMATION</p><h2>Get a simulated estimate</h2><p>Enter the property details to estimate a synthetic asking price.</p></div>
+            <form id="prediction-form" class="panel">
+                <div class="fields">
+                    {{ category() }}
+                    <label data-for="commercial">Property subtype<select name="property_subtype"><option value="">Unspecified</option><option value="office">Office</option><option value="shop">Shop</option><option value="warehouse">Warehouse</option></select></label>
+                    <label>Property area<input name="area" type="number" min="0.01" step="any" required></label>
+                    {{ unit_select() }}
+                    <label>Area basis<select name="area_basis" required></select></label>
+                </div>
+                {{ locations('predict') }}
+                <div class="fields">
+                    <label data-for="residential">BHK<input name="bhk" type="number" min="1" step="1"></label>
+                    <label data-for="residential">Bathrooms<input name="bathrooms" type="number" min="0" step="1"></label>
+                    <label data-for="built">Building age (years)<input name="building_age_years" type="number" min="0" step="1"></label>
+                    <label data-for="built">Amenities<input name="amenities" placeholder="e.g. lift;security"></label>
+                    <label data-for="detached">Plot area<input name="plot_area" type="number" min="0.01" step="any"></label>
+                    <label data-for="detached">Plot area unit<select name="plot_area_unit"><option value="">Select if supplied</option>{% for unit in units %}<option>{{ unit }}</option>{% endfor %}</select></label>
+                    {{ road('road_access', 'Road access') }}
+                    <label>Road width (m)<input name="road_width_m" type="number" min="0" step="any"></label>
+                    <label data-for="land">Land use<select name="land_use"></select></label>
+                    {{ agriculture() }}
+                </div>
+                <button class="button" type="submit">Estimate price</button>
+                <p id="prediction-status" role="status"></p>
+            </form>
+        </div>
+    </section>
+    <section id="compare" class="shell section">
+        <div class="section-head"><p class="eyebrow">PROPERTY COMPARISON</p><h2>Compare your shortlist</h2><p>Compare simulated asks, estimates, and property attributes side by side.</p></div>
+        <div class="panel">
+            <div id="shortlist" class="chips"></div>
+            <form id="comparison-form" class="fields">
+                <label>Minimum budget (INR)<input name="min_budget_inr" min="0" type="number"></label>
+                <label>Maximum budget (INR)<input name="max_budget_inr" min="1" type="number"></label>
+                <button class="button" type="submit">Compare properties</button>
+            </form>
+            <p id="comparison-status" role="status">Add at least two properties from discovery or your saved list.</p>
+            <div id="comparison-results" class="table-scroll"></div>
+        </div>
+    </section>
+    <section id="history" class="section tint">
+        <div class="shell">
+            <div class="section-head"><p class="eyebrow">MARKET INSIGHTS</p><h2>How housing indices have moved</h2><p>Explore genuine quarterly BIS data at its published geography.</p></div>
+            <div class="panel">
+                <div class="fields"><label>Housing index<select id="history-series" disabled></select></label>
+                <label>Chart measure<select id="history-measure"><option value="index">Index level</option><option value="quarterly_change_pct">Quarterly change (%)</option><option value="annual_growth_pct">Annual growth (%)</option></select></label></div>
+                <p id="history-status" role="status">Loading series…</p>
+                <div class="chart"><canvas id="history-chart" role="img" aria-label="Historical housing index chart"></canvas></div>
+                <p id="history-method" class="caption"></p>
+                <p><a id="history-source" href="https://data.bis.org/topics/RPP">BIS residential property prices</a></p>
+                <details><summary>View historical observations as a table</summary><div id="history-table" class="table-scroll"></div></details>
+            </div>
+        </div>
+    </section>
+    <section id="forecast" class="shell section">
+        <div class="section-head"><p class="eyebrow">EXPERIMENTAL FORECAST</p><h2>Explore possible index paths</h2><p>Aggregate housing index projections share the series selected above.</p></div>
+        <div class="panel">
+            <label>Forecast horizon<select id="forecast-years"><option value="1">1 year</option><option value="3">3 years</option><option value="5">5 years</option></select></label>
+            <p id="forecast-status" role="status">Loading forecast…</p>
+            <div class="chart"><canvas id="forecast-chart" role="img" aria-label="Observed and projected housing index chart"></canvas></div>
+            <p id="forecast-method" class="caption"></p>
+            <div id="forecast-table" class="table-scroll"></div>
+        </div>
+    </section>
+    <section id="saved" class="section tint">
+        <div class="shell"><div class="section-head"><p class="eyebrow">YOUR COLLECTION</p><h2>Saved properties</h2><p>Return to demonstration properties saved in this browser session.</p></div>
+        <p id="saved-status" role="status"></p><div id="saved-results" class="cards"></div></div>
+    </section>
+    <section id="about" class="shell section">
+        <div class="section-head"><p class="eyebrow">ABOUT THE PROJECT</p><h2>EstateWise AI</h2><p>A student-built application combining property search, machine learning estimates and research on housing indices.</p></div>
+        {% if metadata %}<div class="metrics">
+            <div><span>Mean absolute error</span><strong>₹{{ "{:,.2f}".format(metadata.MAE) }}</strong></div>
+            <div><span>Root mean squared error</span><strong>₹{{ "{:,.2f}".format(metadata.RMSE) }}</strong></div>
+            <div><span>R²</span><strong>{{ "{:.5f}".format(metadata.R2) }}</strong></div>
+        </div>{% endif %}
+        <p class="caption">Synthetic holdout results. R² describes regression fit. The original split manifest was unavailable, and the evaluation was reproduced using category stratification and seed 42.</p>
+    </section>
+    <section id="sources" class="section tint">
+        <div class="shell"><div class="section-head"><p class="eyebrow">DATA AND LIMITATIONS</p><h2>Understand the evidence</h2></div>
+            <div class="info-columns">
+                <article class="panel"><h3>Synthetic catalogue</h3><p>10,000 generated records use simulated asking prices. Model estimates are for demonstration. The model has no validation against actual transactions.</p></article>
+                <article class="panel"><h3>Administrative coverage</h3><p>The LGD hierarchy contains 30,607 records across Andhra Pradesh and Telangana. It supports districts, mandals and villages. Dedicated city, town and urban-locality mappings are incomplete.</p></article>
+                <article class="panel"><h3>Genuine BIS indices</h3><p>Historical indices are aggregate observations. Forecasts are experimental and describe the published series, with ranges only when calibration supports them.</p><a href="https://data.bis.org/help/legal">BIS data terms</a></article>
+            </div>
+            <button id="connectBtn" class="button secondary" type="button" data-status-url="{{ url_for('status') }}">Check Backend Connection</button>
+            <p id="statusMessage" role="status"></p>
+        </div>
+    </section>
+</main>
+<footer><div class="shell footer-inner"><a class="brand" href="#home"><span class="brand-icon" aria-hidden="true">⌂</span><span>EstateWise <b>AI</b></span></a><p>Student portfolio project</p><div><a href="#about">About</a><a href="#sources">Data &amp; limitations</a><a href="#forecast">Forecasts</a></div></div></footer>
+</body>
+</html>

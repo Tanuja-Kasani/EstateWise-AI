@@ -1,0 +1,92 @@
+/* Shared screen theme. Keep native print reports independent. */
+@media screen {
+    :root {
+        color-scheme:dark;
+        --paper:#090d14; --surface:#101b2c; --surface-raised:#1b2534; --input:#0b1320;
+        --ink:#f3f4f6; --muted:#afbdcf; --line:#2e3949; --control-line:#657387;
+        --accent:#d5b985; --accent-hover:#f3dbab; --accent-ink:#100f0c; --focus:#f4d797;
+        --gold:#c8a876; --error:#ffaea9; --warning:#f3ca85; --success:#9adbb6;
+        --radius:8px; --field-radius:10px; --image-radius:14px; --panel-radius:15px; --surface-radius:18px;
+        --section-space:clamp(2rem,4vw,4rem);
+        --display-font:Georgia,"Times New Roman",serif;
+        --lift:0 12px 32px #0003; --feedback:180ms ease-out;
+    }
+    .site-header,.site-footer {background:var(--paper);--ink:#f3f4f6;--accent:#d5b985;--muted:#afbdcf}
+    .site-header {border-bottom:1px solid #ffffff17}
+    .site-footer {border-top:1px solid var(--line)}
+    .site-header .header-inner,.site-footer .footer-inner {max-width:var(--rail)}
+    .site-header .brand,.site-footer .brand {font:normal 1.48rem Georgia,serif;letter-spacing:-.035em}
+    .site-header nav {column-gap:1.2rem}
+    .site-header .nav-more-links {background:var(--surface);box-shadow:var(--lift)}
+    .site-header nav a.register-link {padding:.4rem 1.1rem;background:var(--gold);color:var(--accent-ink);border-radius:99px;justify-content:center}
+    .site-header nav a.register-link:hover {background:var(--accent-hover)}
+    .site-header .languages a[aria-current] {background:var(--surface-raised);color:var(--ink)}
+    .site-header .quick-buy,#property-gallery .gallery-header button {color:var(--accent-hover)}
+    #property-gallery button.secondary {background-color:var(--surface)}
+    body :focus-visible {outline:3px solid var(--focus);outline-offset:4px;box-shadow:0 0 0 2px #090d14}
+    body .button {
+        display:inline-flex;align-items:center;justify-content:center;gap:.5rem;
+        min-height:46px;max-width:100%;padding:.72rem 1.3rem;border-radius:12px;
+        background:var(--gold);color:var(--accent-ink);font:600 1rem/1.35 var(--body-font);
+        border:1px solid transparent;text-decoration:none;cursor:pointer;
+        transition:background-color var(--feedback),border-color var(--feedback),transform var(--feedback)
+    }
+    body .button:hover {background:var(--accent-hover);color:var(--accent-ink)}
+    body .button:active {transform:translateY(1px)}
+    body .button.secondary {border-radius:10px;background:transparent;color:var(--ink);border-color:var(--control-line)}
+    body .button.secondary:hover {border-color:var(--gold);color:var(--accent-hover)}
+    body .button:is([value=withdraw],[value=reject],[value=delete]) {background:#982237;color:white}
+    body button[aria-busy=true] {cursor:progress}
+    body .button:disabled {background:#273143;color:#b3bfce;cursor:default}
+    #app :is(input:not([type=checkbox],[type=radio]),select,textarea) {border-radius:var(--field-radius);scroll-margin-block:4rem;accent-color:var(--gold)}
+    #app :is(input,select,textarea):focus {border-color:var(--accent)}
+    #app :is(input,select,textarea)[aria-invalid=true] {border-color:var(--error)}
+    #app:not([data-page="home"]) h1 {font-size:clamp(2rem,3.35vw,3.35rem)}
+    :lang(en) :is(h1,h2,h3) {font-weight:400;letter-spacing:-.025em}
+    .section h1::before {content:"";display:block;width:2.6rem;border-top:2px solid var(--gold);margin-bottom:1rem}
+    .page-shell {min-height:0}
+    .page-shell > p,.decision > p {color:var(--muted)}
+    #app .page-shell [role=alert],#app [data-error=true] {color:var(--error)}
+    #app :is(.panel,.card,#decision-form) {border-radius:var(--panel-radius)}
+    #app :is(#seller-search,.search-form,.seller-form,#prediction-form,#comparison-form,.detail-grid .panel) {
+        background:var(--surface);border:1px solid var(--line);padding:clamp(1rem,2.4vw,2rem)
+    }
+    .card {transition:border-color var(--feedback),box-shadow var(--feedback)}
+    .card:hover,.card:focus-within {border-color:var(--gold);box-shadow:var(--lift)}
+    .card .price,.listing-title-price {font-variant-numeric:tabular-nums;font-weight:600}
+    .property-photo,.seller-photo,.gallery-trigger,#property-gallery img {border-radius:var(--image-radius)}
+    #property-gallery {border-radius:var(--surface-radius)}
+    .decision #plan-overview {border-radius:var(--panel-radius)}
+    #seller .button:not(.secondary),.journey .button,.account-form .button {border-radius:100px}
+    #app .actions {gap:.75rem}
+    .site-header .languages [aria-current] {border-radius:var(--radius)}
+    #property-gallery::backdrop {background:#090d14ed}
+    .decision #plan-overview {padding:1rem;background:var(--input)}
+    .decision #plan-overview .property-photo img {aspect-ratio:1.9}
+    #app .actions {row-gap:.75rem}
+    .tint {background:var(--surface)}
+}
+@media(min-width:981px) {
+    .site-header .header-inner {width:min(93%,96rem);min-height:82px;column-gap:clamp(1rem,2.2vw,2.6rem);flex-wrap:nowrap}
+    .site-header nav {flex:1;flex-wrap:nowrap;column-gap:clamp(1rem,1.8vw,2.3rem);white-space:nowrap}
+    .site-header nav > a:first-child,.site-header .account-link {margin-left:auto}
+    .site-header .register-link {padding-inline:1.3rem}
+    .site-header .languages {border-left:1px solid var(--line);padding-left:1rem}
+    .site-header nav a[aria-current=page] {text-decoration-thickness:2px}
+    .site-header .nav-more-links {white-space:normal}
+}
+.site-header .compact-shortcuts {display:none}
+@media(min-width:981px) and (max-width:1370px) {
+    .site-header .header-inner,.site-header nav {column-gap:1.15rem}
+    .site-header :is(nav a,summary) {font-size:.96rem}
+    .site-header #main-nav > .wide-shortcut {display:none}
+    .site-header .compact-shortcuts {display:block}
+    .site-header .brand {font-size:1.25rem}
+}
+@media(max-width:580px) {
+    .site-header .brand {font-size:1.1rem}
+    .site-header .menu-toggle {padding:.55rem .7rem}
+}
+@media(prefers-reduced-motion:reduce){
+    body *,body *:after {transition:none!important;animation:none!important;scroll-behavior:auto!important}
+}

@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+{% from "components.html" import photo, notice, options, input, units, locations, road, farm, wizard_buttons with context %}
+{% set titles = {'home':'Home','find':'Find a Property','estimate':'Check Property Price','property_page':'Property Details','compare':'Compare Properties','history':'Past Price Trends','forecast':'Future Price Trends','saved':'My Saved Properties','about':'About Us','data':'Data and Model Information'} %}
+{% set title = t(titles[page]) %}
+{% block content %}
+{% if page == 'home' %}
+{% include 'veranda.html' %}
+{% else %}
+<section class="shell section page-shell">
+    <div class="section-head"><h1>{{ title }}</h1>
+    {% if page in ('find','estimate','property_page') %}{{ notice() }}{% endif %}
+    {% if page in ('compare','saved') %}<p class="notice">{{ t('Demo prices are simulated. Seller listings show asking prices.') }}</p>{% endif %}
+    </div>
+    {% if page == 'find' %}
+    <form id="discovery-form" class="search-form panel" novalidate>
+        <section class="search-essential" aria-labelledby="search-essential-title"><h2 id="search-essential-title" tabindex="-1">{{ t('Type and budget') }}</h2>
+            <div class="fields">
+                <label>{{ t('Property type') }}<select name="property_category">{% for name in categories %}<option value="{{ name }}"{% if name == selected_category %} selected{% endif %}>{{ t(name) }}</option>{% endfor %}</select></label>
+                {{ input('max_budget','Maximum budget',0.0000001,true) }}
+                {{ options('budget_unit','Budget unit',[('100000','Lakhs'),('10000000','Crores'),('1','Rupees')],false) }}
+            </div>
+            <div class="actions">{% for amount,label in [(25,'25 lakhs'),(50,'50 lakhs'),(75,'75 lakhs'),(100,'1 crore'),('', 'Custom budget')] %}
+            <button type="button" class="button secondary" data-budget="{{amount}}">{{ t(label) }}</button>{% endfor %}</div><p id="budget-preview" role="status"></p>
+        </section>
+        <section class="search-location"><h2>{{ t('Where do you want to buy?') }}</h2>
+            <div class="choice-grid"><label class="choice"><input type="radio" name="mode" value="fixed" checked>{{ t('I have a preferred location') }}</label><label class="choice"><input type="radio" name="mode" value="flexible">{{ t('Show me suitable locations') }}</label></div>
+            {{ locations('discover', true) }}
+            <div id="flexible-state" hidden>{{ options('state_id','Search in',[('','Both states'),('state:28','Andhra Pradesh'),('state:36','Telangana')],false) }}</div>
+            <p class="caption">{{ t('Choose a state, district, mandal or village. City and neighbourhood lists are incomplete.') }}</p>
+        </section>
+        <p role="status" id="search-form-message"></p>
+        <div class="actions"><button class="button" type="submit">{{ t('Find Matching Properties') }}</button></div>
+        <details class="search-filters"><summary>{{ t('Optional property filters') }}</summary>
+            <div class="fields">
+                {{ input('min_budget','Minimum budget (optional)') }}
+                <div data-for="residential">{{ input('bhk','Bedrooms',1,false,'1') }}</div>
+                <div data-for="residential">{{ input('min_bathrooms','Minimum bathrooms',0,false,'1') }}</div>
+                <div data-for="built">{{ input('min_building_age_years','Minimum building age',0,false,'1') }}</div>
+                <div data-for="built">{{ input('max_building_age_years','Maximum building age',0,false,'1') }}</div>
+                <div data-for="commercial">{{ options('property_subtype','Commercial type',[('office','Office'),('shop','Shop'),('warehouse','Warehouse')]) }}</div>
+                {{ input('min_area','Minimum area',0.01) }}{{ input('max_area','Maximum area',0.01) }}{{ units() }}
+                {{ road('required_road_access','Required road access') }}{{ farm() }}
+                <label data-for="built" class="checkbox"><input type="checkbox" name="parking">{{ t('Parking is required') }}</label>
+                <label data-for="apartment" class="checkbox"><input type="checkbox" name="lift">{{ t('A lift is required') }}</label>
+            </div>
+            <details><summary>{{ t('Advanced preferences') }}</summary><div class="fields">
+                <label data-for="built">{{ t('Required amenities') }}<input name="required_amenities" placeholder="{{ t('Separate amenities with commas') }}"></label>
+                <label data-for="built">{{ t('Preferred amenities') }}<input name="preferred_amenities" placeholder="{{ t('Separate amenities with commas') }}"></label>
+                {{ road('preferred_road_access','Preferred road access') }}
+            </div>
+            <label class="checkbox"><input name="allow_alternatives" type="checkbox">{{ t('Allow prices below my minimum budget if there are no matches') }}</label>
+            <label class="checkbox"><input name="suggest_other_states" type="checkbox">{{ t('Include options in other states if there are no matches') }}</label>
+            <label class="checkbox"><input name="suggest_smaller_area" type="checkbox">{{ t('Include smaller properties if there are no matches') }}</label>
+            <label class="checkbox"><input name="suggest_other_categories" type="checkbox">{{ t('Include other property types if there are no matches') }}</label>
+            </details>
+        </details>
+        <details class="search-summary"><summary>{{ t('Review your search') }}</summary><div id="search-review"></div></details>
+    </form>
+    <section id="search-results" hidden aria-labelledby="results-heading">
+        <div class="result-bar"><h2 id="results-heading" tabindex="-1">{{ t('Search results') }}</h2><div class="actions"><button id="edit-search" type="button" class="button secondary">{{ t('Edit Search') }}</button>
+        <button id="explore-areas" type="button" class="button secondary" hidden>{{ t('Explore Other Areas') }}</button></div></div>
+        <div id="active-filters"></div><p id="discovery-status" role="status" tabindex="-1"></p>
+        <label class="compact" id="sort-results" hidden>{{ t('Sort results') }}<select id="discovery-sort"><option value="best_match">{{ t('Best match') }}</option><option value="price_asc">{{ t('Lowest price first') }}</option><option value="price_desc">{{ t('Highest price first') }}</option><option value="area_desc">{{ t('Largest area first') }}</option></select></label>
+        <div id="suggested-locations"></div><div id="property-results" class="cards"></div>
+        <button id="search-retry" class="button secondary" type="button" hidden>{{ t('Try again') }}</button>
+        <button id="load-more" class="button secondary" type="button" hidden>{{ t('Load more properties') }}</button>
+    </section>
+    {% elif page == 'estimate' %}
+    <form id="prediction-form" class="panel" data-wizard>
+        <div class="wizard-progress" role="status" data-progress></div>
+        <section data-step><h2 tabindex="-1">{{ t('Tell us about the property') }}</h2><div class="fields">
+            <label>{{ t('Property type') }}<select name="property_category"><option value="Apartments">{{ t('Apartments') }}</option>{% for name in categories if name != 'Apartments' %}<option value="{{ name }}">{{ t(name) }}</option>{% endfor %}</select></label>
+            {{ input('area','Property area',0.01,true) }}{{ units() }}
+            <label>{{ t('How area is measured') }}<select name="area_basis" required></select></label>
+        </div>{{ locations('predict') }}<p class="caption">{{ t('Choose at least a mandal for an estimate.') }}</p></section>
+        <section data-step hidden><h2 tabindex="-1">{{ t('Add any details you know') }}</h2>
+            <div class="fields">
+                <div data-for="residential">{{ input('bhk','Bedrooms',1,false,'1') }}</div>
+                <div data-for="residential">{{ input('bathrooms','Bathrooms',0,false,'1') }}</div>
+                <div data-for="built">{{ input('building_age_years','Building age (years)',0,false,'1') }}</div>
+                <div data-for="detached">{{ input('plot_area','Plot area',0.01) }}</div>
+                <div data-for="detached">{{ units('plot_area_unit',true) }}</div>
+                <div data-for="commercial">{{ options('property_subtype','Commercial type',[('office','Office'),('shop','Shop'),('warehouse','Warehouse')]) }}</div>
+                <label data-for="land">{{ t('Land use') }}<select name="land_use"></select></label>
+                <label data-for="built">{{ t('Amenities') }}<input name="amenities" placeholder="{{ t('Separate amenities with commas') }}"></label>
+                {{ road('road_access','Road access') }}{{ input('road_width_m','Road width (metres)') }}{{ farm() }}
+            </div>
+        </section>
+        <p role="status" data-wizard-status></p>{{ wizard_buttons('Estimate price') }}
+    </form>
+    <p id="prediction-status" role="status"></p><div id="prediction-result" class="panel estimate-result" hidden></div>
+    {% elif page == 'property_page' %}
+    <p id="detail-status" role="status"></p><div id="property-detail"></div><a class="button secondary" href="{{ url_for('find') }}">{{ t('Back to search') }}</a>
+    {% elif page == 'compare' %}
+    <p>{{ t('Compare the properties you added while searching.') }}</p>
+    <div class="panel"><div id="shortlist" class="chips"></div>
+    <form id="comparison-form"><div class="fields">{{ input('min_budget_inr','Minimum budget in rupees') }}{{ input('max_budget_inr','Maximum budget in rupees',1) }}</div><button class="button" type="submit">{{ t('Compare properties') }}</button></form>
+    <p id="comparison-status" role="status">{{ t('Add at least two properties to compare.') }}</p><div id="comparison-results" class="table-scroll" tabindex="0" role="region" aria-label="{{ t('Comparison results') }}"></div></div>
+    <a class="button secondary" href="{{ url_for('find') }}">{{ t('Back to search') }}</a>
+    {% elif page in ('history','forecast') %}
+    <p>{{ t('A housing index shows how prices move across an area. It is not the sale price of a house or plot.') }}</p>
+    {% if page == 'forecast' %}<p class="notice">{{ t('These forecasts are experimental. Prices can change unexpectedly. They describe an index and do not guarantee returns.') }}</p>{% endif %}
+    <div class="panel market-controls">
+        <div class="fields"><label>{{ t('Housing index') }}<select id="history-series" disabled></select></label>
+        {% if page == 'history' %}
+        <label>{{ t('Show on chart') }}<select id="history-measure"><option value="index">{{ t('Index level') }}</option><option value="quarterly_change_pct">{{ t('Quarterly change (%)') }}</option><option value="annual_growth_pct">{{ t('Annual growth (%)') }}</option></select></label>
+        <label>{{ t('Time period') }}<select id="history-period"><option value="0">{{ t('All observations') }}</option><option value="20">{{ t('Past 5 years') }}</option><option value="40">{{ t('Past 10 years') }}</option></select></label>
+        {% else %}<fieldset class="horizons"><legend>{{ t('Forecast period') }}</legend>{% for years in (1,3,5) %}<label class="choice"><input type="radio" name="forecast_years" value="{{ years }}"{% if years == 1 %} checked{% endif %}>{{ t('Next ' ~ years ~ (' year' if years == 1 else ' years')) }}</label>{% endfor %}</fieldset>{% endif %}</div>
+        <p id="market-status" role="status"></p><p id="market-coverage"></p>
+        <div class="chart"><canvas id="market-chart" role="img" aria-label="{{ title }}"></canvas></div>
+        <p id="market-range"></p><a id="market-source" href="https://data.bis.org/topics/RPP">{{ t('Source: BIS housing indices') }}</a>
+        <details><summary>{{ t('View data as a table') }}</summary><div id="market-table" class="table-scroll" tabindex="0" role="region" aria-label="{{ t('Chart data') }}"></div></details>
+        <details><summary>{{ t('Technical information') }}</summary><p id="market-method"></p><div id="backtest" class="table-scroll" tabindex="0" role="region" aria-label="{{ t('Technical information') }}"></div></details>
+    </div>
+    <a class="button secondary" href="{{ url_for('forecast' if page == 'history' else 'history') }}">{{ t('Future Price Trends' if page == 'history' else 'Past Price Trends') }}</a>
+    {% elif page == 'saved' %}
+    <p id="saved-status" role="status"></p><div id="saved-results" class="cards"></div><a class="button" href="{{ url_for('find') }}">{{ t('Find a Property') }}</a>
+    {% elif page == 'about' %}
+    <p>{{ t('EstateWise AI helps you explore, compare and save demonstration properties in Andhra Pradesh and Telangana.') }}</p>
+    <p>{{ t('It also helps you read past and possible future changes in housing indices.') }}</p>
+    <a class="button secondary" href="{{ url_for('data') }}">{{ t('Data and Model Information') }}</a>
+    {% else %}
+    <div class="info-columns">
+    <article class="panel"><h2>{{ t('Demonstration properties') }}</h2><p>{{ t('The catalogue has 10,000 generated records. Prices are simulated. The model has not been checked against real sales.') }}</p></article>
+    <article class="panel"><h2>{{ t('Location coverage') }}</h2><p>{{ t('The LGD hierarchy has 30,607 records, including states, districts, mandals and villages. Dedicated city and neighbourhood mappings are incomplete.') }}</p><a href="https://panchayat.gov.in/lgd/">LGD</a></article>
+    <article class="panel"><h2>{{ t('Housing indices') }}</h2><p>{{ t('The BIS series are genuine and aggregated. Forecasts use rolling historical tests. Ranges appear only when the data supports them.') }}</p><a href="https://data.bis.org/help/legal">BIS</a></article>
+    </div>
+    <h2>{{ t('Model evaluation') }}</h2><p>{{ t('A saved Random Forest estimates prices from 31 inputs. R² describes how well the model fits numeric values. It is not classification accuracy.') }}</p>
+    {% if metadata %}<div class="metrics"><div>MAE<strong>₹{{ "{:,.2f}".format(metadata.MAE) }}</strong></div><div>RMSE<strong>₹{{ "{:,.2f}".format(metadata.RMSE) }}</strong></div><div>R²<strong>{{ "{:.5f}".format(metadata.R2) }}</strong></div></div>{% endif %}
+    <p>{{ t('These results are from synthetic records. The original split manifest was unavailable. The results were reproduced with category stratification and seed 42.') }}</p>
+    <h2>{{ t('How the app works') }}</h2><p>{{ t('Flask connects these pages to JavaScript, the saved price model, SQLite and quarterly BIS files. Bookmarks belong to your browser session.') }}</p>
+    {% endif %}
+</section>
+{% endif %}
+{% endblock %}

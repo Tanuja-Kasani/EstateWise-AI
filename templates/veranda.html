@@ -1,0 +1,87 @@
+{% macro tr(en, te) %}{{ te if lang == 'te' else en }}{% endmacro %}
+{% set types = [
+('Agricultural Land','farm',tr('Paddy field bordered by palms','కొబ్బరి చెట్ల మధ్య వరి పొలం'),tr('Compare acreage, irrigation and water sources.','ఎకరాలు, సాగునీటి సదుపాయం, నీటి వనరులు పోల్చండి.')),
+('Apartments','apartment',tr('Apartment buildings beyond a pedestrian walkway','నడకదారి పక్కన అపార్ట్‌మెంట్లు'),tr('Check floor area, bedroom count and shared amenities.','విస్తీర్ణం, పడక గదుల సంఖ్య, ఉమ్మడి సదుపాయాలు చూడండి.')),
+('Commercial Properties','commercial',tr('Glass office towers seen from below','అద్దాల కార్యాలయ భవనాలు'),tr('Find space for a shop, office or warehouse.','దుకాణం, కార్యాలయం లేదా గోదాము కోసం స్థలం వెతకండి.')),
+('Independent Houses','house',tr('Detached garden house at dusk','తోటలో స్వతంత్ర ఇల్లు'),tr('Compare built-up space, plot size and road access.','ఇంటి విస్తీర్ణం, స్థలం పరిమాణం, రహదారి సదుపాయం పోల్చండి.')),
+('Residential Plots','plot',tr('Aerial view of residential plots beside a road','పై నుంచి కనిపించే ఇంటి స్థలాలు'),tr('Check plot dimensions and access before you build.','ఇల్లు కట్టే ముందు స్థలం కొలతలు, దారి సదుపాయం చూడండి.')),
+('Villas','villa',tr('Pool terrace outside a two-storey villa','రెండంతస్తుల విల్లా ముందు ఈత కొలను'),tr('Explore larger homes with private outdoor space.','సొంత ఆవరణతో విశాలమైన ఇళ్లు చూడండి.'))
+] %}
+{% macro browse(name) %}{{ url_for('market.browse',category=name) }}{% endmacro %}
+<div class="discovery">
+<section class="lead-photo">
+<img src="/static/images/estate/hero-1440.webp" width="1440" height="960"
+     srcset="/static/images/estate/hero-768.webp 768w, /static/images/estate/hero-1440.webp 1440w, /static/images/estate/hero-2048.webp 2048w, /static/images/estate/hero-2880.webp 2880w, /static/images/estate/hero-3600.webp 3600w"
+     sizes="(max-width: 624px) 624px, (max-width: 1000px) 1000px, 100vw" alt="{{ tr('Contemporary garden home at dusk','సంధ్యవేళ తోటలో ఆధునిక ఇల్లు') }}" fetchpriority="high">
+<div class="shell">
+<span class="kicker">{{ tr('Property search','ఆస్తుల శోధన') }}</span>
+<h1>{{ tr('Find a place', 'మీకు నచ్చిన') }} <em>{{ tr('of your own.', 'ఆస్తిని కనుగొనండి.') }}</em></h1>
+<p>{{ tr('Explore homes, land and commercial spaces across Andhra Pradesh and Telangana.','మీ బడ్జెట్‌, ప్రాంతాన్ని బట్టి ఇళ్లు, భూములు, వాణిజ్య ఆస్తులు వెతకండి.') }}</p>
+<form id="quick-search" action="/buy">
+<label>{{ tr('Location','ప్రాంతం') }}<select name="location_id"><option value="">{{ tr('Both states','రెండు రాష్ట్రాలు') }}</option><option value="state:28">{{ tr('Andhra Pradesh','ఆంధ్రప్రదేశ్') }}</option><option value="state:36">{{ tr('Telangana','తెలంగాణ') }}</option></select></label>
+<label>{{ t('Property type') }}<select name="category"><option value="">{{ tr('All types','అన్ని రకాలు') }}</option>{% for name,_,_,_ in types %}<option value="{{ name }}">{{ t(name) }}</option>{% endfor %}</select></label>
+<label>{{ t('Maximum budget (lakhs)') }}<input type="number" inputmode="decimal" min="0.00001" max="1000000" step="any" placeholder="{{ tr('Any budget','ఏ బడ్జెట్ అయినా') }}" name="budget"></label>
+<button class="button"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>{{ tr('Search','వెతకండి') }}</button>
+</form>
+<div class="lead-links">
+<a href="/sell">{{ t('Sell Property') }}</a>
+<a id="lead-decision" href="{{ url_for('decision') }}">{{ t('Decision Assistant') }}</a>
+<button type="button" id="tutorial-replay">{{ tr('Help & tutorial','సహాయం, సూచనలు') }}</button>
+</div>
+</div></section>
+<section class="shell block" id="property-types">
+<h2>{{ tr('Search by property type','ఆస్తి రకాన్ని ఎంచుకోండి') }}</h2>
+{% macro photo(file,alt,scene=false) %}
+{% set root = '/static/images/estate/' ~ ('' if scene else 'card-') ~ file ~ '-' %}
+<img loading="lazy" decoding="async" width="960" height="640" alt="{{ alt if scene else '' }}"
+{% if scene %}
+     src="{{ root }}640.webp" sizes="(max-width:760px) max(504px, 94vw), (max-width:849px) 576px, (prefers-reduced-motion: reduce) max(576px, 44vw), max(120vh, min(97vw, 1400px))"
+     data-scene-srcset="{{ root }}640.webp 640w, {{ root }}1280.webp 1280w, {{ root }}1920.webp 1920w, {{ root }}2560.webp 2560w"
+{% else %}
+     src="{{ root }}800.webp" sizes="(max-width:580px) 47vw, (max-width:1000px) 31vw, min(29vw, 420px)"
+     srcset="{{ root }}480.webp 480w, {{ root }}800.webp 800w, {{ root }}1280.webp 1280w, {{ root }}1920.webp 1920w"
+{% endif %}>
+{% endmacro %}
+<div class="types">{% for name,file,alt,desc in types %}
+<a class="category-card" href="{{ browse(name) }}">
+{{ photo(file,alt) }}
+<span>{{ t(name) }}</span></a>
+{% endfor %}</div></section>
+<section class="shell block" id="featured">
+<h2>{{ tr('Seller listings','విక్రేతల ఆస్తులు') }}</h2>
+{% if featured %}<div class="listings">{% for item in featured %}
+<article>{% if item.photos %}<img loading="lazy" src="{{ url_for('market.photo',image_id=item.photos[0]) }}" alt="{{ item.fields.title }}">{% endif %}
+<h3>{{ item.fields.title }}</h3>{{ item.path | map(attribute='name') | join(', ') }}
+<p><strong>{{ item.price_label }}</strong> · {{ t(item.category) }} · {{ item.fields.area }} {{ item.fields.area_unit }}</p>
+{% for key,label in [('bhk','BHK'),('bathrooms',tr('Bathrooms','స్నానపు గదులు')),('amenities',tr('Amenities','సదుపాయాలు')),('road_access',tr('Road access','రోడ్డు సదుపాయం'))] %}{% if item.fields.get(key) %}<p>{{ label }} · {{ item.fields[key] }}</p>{% endif %}{% endfor %}
+<a class="button" href="{{ url_for('market.detail',reference=item.id) }}">{{ tr('View Details','వివరాలు చూడండి') }}</a></article>
+{% endfor %}</div>{% else %}
+<p>{{ tr('No seller listings have been published yet. Try the demo catalogue to practise searching. Demo properties are not for sale.','ఇంకా విక్రేతల ఆస్తులు ప్రచురించలేదు. ఎలా వెతకాలో తెలుసుకోవడానికి నమూనా ఆస్తులు చూడండి. అవి అమ్మకానికి లేవు.') }}</p>
+<a class="button" href="{{ url_for('find') }}">{{ t('Demo Properties') }}</a>
+{% endif %}
+<a class="button secondary" href="/buy">{{ t('Browse seller listings') }} →</a></section>
+<section class="opportunities"><div class="shell block">
+<div class="journey-heading"><h2>{{ tr('Explore Property Opportunities','ఆస్తుల రకాలు తెలుసుకోండి') }}</h2>
+<a href="#tools">{{ tr('Skip to property tools','ఆస్తి సాధనాలకు వెళ్లండి') }} ↓</a></div>
+<div class="scene-track"><div class="journey">{% for name,file,alt,desc in types %}
+<article><figure>{{ photo(file,alt,true) }}</figure>
+<div><small>0{{ loop.index }} / 06</small><h3>{{ t(name) }}</h3><p>{{ desc }}</p><a class="button" href="{{ browse(name) }}">{{ tr('Explore ' ~ name, t(name) ~ ' చూడండి') }} →</a></div></article>
+{% endfor %}
+<div class="scene-index" hidden>{% for name,file,alt,desc in types %}<button type="button" aria-label="{{ t(name) }}">0{{ loop.index }}</button>{% endfor %}</div>
+</div></div></div></section>
+<div class="shell block" id="tools"><h2>{{ tr('Property tools','ఆస్తి సాధనాలు') }}</h2>
+<div class="benefits">
+<a href="{{ url_for('compare') }}">{{ t('Compare Properties') }} <span>{{ tr('Review options side by side.','ఆస్తులను పక్కపక్కన పోల్చండి.') }}</span></a>
+<a href="{{ url_for('estimate') }}">{{ t('Check Price') }} <span>{{ tr('Estimate a price using simulated data.','నమూనా డేటాతో ధర అంచనా చూడండి.') }}</span></a>
+<a href="{{ url_for('saved') }}">{{ t('Saved Properties') }} <span>{{ tr('Return to your shortlist.','మీరు దాచిన ఆస్తులు చూడండి.') }}</span></a></div>
+<details id="villa-demo" data-module="/static/js/architecture-3d.js">
+<summary>{{ tr('Inspect a sample villa exterior in 3D','నమూనా విల్లా వెలుపలి భాగాన్ని 3Dలో చూడండి') }}</summary>
+{% include 'villa_tour.html' %}
+</details>
+<section class="sell-band" id="seller"><h2>{{ tr('Have a property to sell?','మీ ఆస్తి అమ్మాలనుకుంటున్నారా?') }}</h2>
+<p>{{ tr('Add photos and an asking price, then submit your listing for review.','ఫోటోలు, ధర జోడించి మీ ప్రకటనను సమీక్షకు పంపండి.') }}</p>
+<a class="button" href="/sell">{{ t('Sell Property') }}</a>
+{% if not session.get('market_session') %}<a class="button secondary" href="/register">{{ t('Create an account') }}</a>{% endif %}</section>
+<h3>{{ tr('Before you buy','కొనుగోలు చేసే ముందు') }}</h3>
+<p id="contact-guide">{{ tr('Use contact details shared by the seller to arrange a visit. Verify ownership, documents and site conditions independently.','ఆస్తి చూడటానికి విక్రేత ఇచ్చిన వివరాలతో సంప్రదించండి. యాజమాన్యం, పత్రాలు, స్థల పరిస్థితి స్వయంగా నిర్ధారించుకోండి.') }} <a href="/data">{{ tr('About our data','మా డేటా గురించి') }}</a></p>
+</div></div>

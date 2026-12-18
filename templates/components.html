@@ -1,0 +1,59 @@
+{% macro photo(name, eager=false, decorative=false) %}
+{% set photos = {'Independent Houses':'house','Apartments':'apartment','Villas':'villa','Residential Plots':'plot','Agricultural Land':'farm','Commercial Properties':'commercial'} %}
+<figure class="property-photo">
+    {% set prefix = '/static/images/estate/card-' ~ photos[name] ~ '-' %}
+    <img src="{{ prefix }}800.webp" srcset="{{ prefix }}480.webp 480w, {{ prefix }}800.webp 800w, {{ prefix }}1280.webp 1280w, {{ prefix }}1920.webp 1920w" sizes="(max-width: 720px) 94vw, 480px" width="960" height="640" {% if not eager %}loading="lazy"{% endif %} alt="{% if not decorative %}{{ t(name) }} · {{ t('Illustration') }}{% endif %}">
+    <figcaption{% if decorative %} aria-hidden="true"{% endif %}>{{ t('Illustration') }}</figcaption>
+</figure>
+{% endmacro %}
+{% macro notice() %}
+<p class="notice">{{ t('This is a demo. The properties and their prices are simulated.') }}</p>
+{% endmacro %}
+{% macro options(name, label, values, empty=true) %}
+<label>{{ t(label) }}<select name="{{ name }}">{% if empty %}<option value="">{{ t('Any or unknown') }}</option>{% endif %}{% for value, text in values %}<option value="{{ value }}">{{ t(text) }}</option>{% endfor %}</select></label>
+{% endmacro %}
+{% macro input(name,label,min=0,required=false,step='any') %}
+<label>{{ t(label) }}<input name="{{ name }}" type="number" min="{{ min }}" step="{{ step }}" {% if required %}required{% endif %}></label>
+{% endmacro %}
+{% macro units(name='area_unit', blank=false) %}
+{{ options(name,'Area unit',[('sq ft','Square feet'),('sq yd','Square yards'),('acre','Acres'),('cent','Cents')],blank) }}
+{% endmacro %}
+{% macro locations(prefix, compact=false) %}
+<fieldset class="location-fields" data-locations>
+    <legend>{{ t('Select Location') }}</legend>
+    <div class="fields">
+        {% for kind in ('state','district','mandal','village') %}
+        <label>{{ t(kind | capitalize) }}<select id="{{ prefix }}-{{ kind }}" data-level="{{ kind }}" disabled><option value="">{{ t('Choose an option') }}</option></select></label>
+        {% endfor %}
+    </div>
+    <p data-location-status role="status"></p>
+    {% if compact %}<details><summary>{{ t('Find a place by name') }}</summary>{% endif %}
+    <div class="location-search"><label>{{ t('Find a place by name') }}<input type="search" data-location-query maxlength="100"></label><button type="button" class="button secondary" data-location-search>{{ t('Find location') }}</button></div>
+    <ul class="location-results" data-location-results hidden></ul>
+    {% if compact %}</details>{% endif %}
+</fieldset>
+{% endmacro %}
+{% macro category_cards(input=false) %}
+<div class="category-grid">
+{% for name,label in [('Independent Houses','Independent House'),('Apartments','Apartment'),('Villas','Villa'),('Residential Plots','Residential Plot'),('Agricultural Land','Agricultural Land'),('Commercial Properties','Commercial Property')] %}
+    {% if input %}<label class="category-card"><input type="radio" name="property_category" value="{{ name }}"{% if name == selected_category or (selected_category not in categories and name == 'Apartments') %} checked{% endif %}>{% else %}<a class="category-card" href="{{ url_for('find',category=name) }}">{% endif %}
+    {{ photo(name, decorative=true) }}
+    <span class="category-label">{{ t(label) }}</span>
+    {% if input %}</label>{% else %}</a>{% endif %}
+{% endfor %}
+</div>
+{% endmacro %}
+{% macro road(name,label) %}
+{{ options(name,label,[('paved','Paved'),('gravel','Gravel'),('unpaved','Unpaved')]) }}
+{% endmacro %}
+{% macro farm() %}
+<div data-for="agriculture">{{ options('irrigation','Irrigation',[('irrigated','Irrigated'),('rainfed','Rainfed')]) }}</div>
+<div data-for="agriculture">{{ options('water_source','Water source',[('borewell','Borewell'),('canal','Canal'),('farm_pond','Farm pond'),('rainfed_only','Rain only')]) }}</div>
+{% endmacro %}
+{% macro wizard_buttons(submit) %}
+<div class="actions wizard-buttons">
+    <button type="button" class="button secondary" data-back>{{ t('Back') }}</button>
+    <button type="button" class="button" data-next>{{ t('Next') }}</button>
+    <button type="submit" class="button" data-finish hidden>{{ t(submit) }}</button>
+</div>
+{% endmacro %}

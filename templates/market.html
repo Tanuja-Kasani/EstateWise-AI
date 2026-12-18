@@ -1,0 +1,226 @@
+{% extends "base.html" %}
+{% from "components.html" import locations with context %}
+{% set titles = {'register':'Create an account','login':'Log in','dashboard':'My Properties','edit':'Add Property','preview':'Listing preview','browse':'Buy Property','detail':'Property Details','moderation':'Moderation','error':'Unable to continue'} %}
+{% set title = t(titles[screen]) %}
+
+{% macro token() %}<input type="hidden" name="csrf" value="{{ csrf }}">{% endmacro %}
+{% macro input(name, label, type='text', required=false, maximum=100) %}
+<label>{{ t(label) }}<input name="{{ name }}" type="{{ type }}" value="{{ fields.get(name,'') }}" maxlength="{{ maximum }}"{% if required %} required{% endif %}{% if type == 'number' %} min="0" step="any" inputmode="decimal"{% endif %}></label>
+{% endmacro %}
+{% macro choose(name, label, options) %}
+<label>{{ t(label) }}<select name="{{ name }}"><option value="">{{ t('Choose an option') }}</option>{% for value, label in options %}<option value="{{ value }}"{% if fields.get(name) == value %} selected{% endif %}>{{ t(label) }}</option>{% endfor %}</select></label>
+{% endmacro %}
+{% macro checkbox(name, label) %}
+<label class="checkbox"><input type="checkbox" name="{{ name }}" value="yes"{% if fields.get(name) in (true,'yes') %} checked{% endif %}>{{ t(label) }}</label>
+{% endmacro %}
+{% macro fields_location(prefix, value) %}
+<div data-market-location data-path="{{ location_path | tojson | forceescape }}">
+<input type="hidden" name="location_id" value="{{ value }}">{{ locations(prefix) }}
+</div>
+{% endmacro %}
+{% macro photos(item, all=false) %}
+{% for image in (item.photos if all else item.photos[:1]) %}<img class="seller-photo" src="{{ url_for('market.photo', image_id=image) }}" alt="{{ t('Photo supplied by the seller') }} · {{ loop.index }}" loading="lazy" width="480" height="320">{% endfor %}
+{% endmacro %}
+{% macro stage(item, action, label, confirm=false) %}
+<form method="post" action="{{ url_for('market.transition', reference=item.id) }}"{% if confirm %} data-confirm="{{ t('Are you sure?') }}"{% endif %}>{{ token() }}<button class="button secondary" name="action" value="{{ action }}">{{ t(label) }}</button></form>
+{% endmacro %}
+{% macro area_label(item) -%}
+{% for value,unit in item.area_parts %}{{ value }} {{ t(unit) }}{% if not loop.last %} · {% endif %}{% endfor %}
+{%- endmacro %}
+{% macro listing_card(item) %}
+<article class="card"><a class="listing-link" href="{{ url_for('market.detail',reference=item.id) }}">
+{% if item.photos %}<img class="seller-photo" src="{{ url_for('market.photo',image_id=item.photos[0]) }}" alt="" width="480" height="320" loading="lazy">{% endif %}
+<h3 class="listing-link-title">{{ item.fields.title }}</h3></a><div class="card-body">
+<strong class="price">{{ item.price_compact or item.price_label }}{% if item.compact_unit %} {{ t(item.compact_unit) }}{% endif %}</strong>
+<p>{{ t(item.category) }} · {{ area_label(item) }}</p>
+<p>{{ item.path | map(attribute='name') | join(' › ') }}</p>
+<p class="caption">{{ t('Seller-listed property') }} · {{ t('Published') }}</p>
+{% if item.explanation %}<p>{{ t(item.explanation) }}</p>
+<a href="{{ url_for('market.browse', **dict(criteria, location_id=item.location_id, page=1)) }}">{{ t('Explore This Location') }}</a>{% endif %}
+<div class="actions"><a class="button" href="{{ url_for('market.detail',reference=item.id) }}">{{ t('View Details') }}</a>
+<button type="button" class="button secondary" data-public-save="{{ item.id }}">{{ t('Save property') }}</button>
+<button type="button" class="button secondary" data-public-compare="{{ item.id }}">{{ t('Add to comparison') }}</button></div>
+<p role="status" data-market-feedback></p>
+</div></article>
+{% endmacro %}
+{% macro facts(item) %}
+<dl class="facts">
+<dt>{{ t('Property reference') }}</dt><dd>{{ item.id }}</dd>
+<dt>{{ t('Property type') }}</dt><dd>{{ t(item.category) }}{% if item.fields.subtype %} · {{ item.fields.subtype }}{% endif %}</dd>
+<dt>{{ t('Location') }}</dt><dd>{{ item.path | map(attribute='name') | join(' › ') }}</dd>
+<dt>{{ t('Asking price') }}</dt><dd>{{ item.price_label }}{% if item.fields.negotiable %} · {{ t('Negotiable') }}{% endif %}</dd>
+<dt>{{ t('Area') }}</dt><dd>{{ area_label(item) }}</dd>
+{% for key,label in [('bhk','Bedrooms'),('bathrooms','Bathrooms'),('building_age','Building age (years)'),('amenities','Amenities'),('road_access','Road access'),('road_width','Road width (metres)'),('irrigation','Irrigation'),('water_source','Water source'),('land_use','Land use'),('locality','Seller-provided landmark'),('visits','Visit instructions')] %}
+{% if item.fields.get(key) %}<dt>{{ t(label) }}</dt><dd>{{ t(item.fields[key]) if key in ('road_access','irrigation') else item.fields[key] }}</dd>{% endif %}
+{% endfor %}
+{% if item.fields.plot_area %}<dt>{{ t('Plot area') }}</dt><dd>{{ item.fields.plot_area }} {{ t(units.get(item.fields.plot_unit,'')) }}</dd>{% endif %}
+<dt>{{ t('Listing status') }}</dt><dd>{{ t(statuses[item.status]) }}</dd>
+{% if item.published_at %}<dt>{{ t('Published') }}</dt><dd>{{ item.published_at[:10] }}</dd>{% endif %}
+<dt>{{ t('Last updated') }}</dt><dd>{{ item.updated_at[:10] }}</dd>
+</dl>
+<p class="seller-description">{{ item.fields.description }}</p>
+{% endmacro %}
+
+{% block content %}
+<section class="shell section page-shell seller-page{% if screen in ('register','login') %} account-page{% endif %}">
+<h1>{{ title }}</h1>
+{% if error and screen not in ('register','login') %}<p role="alert" data-error="true">{{ t(error) }}</p>{% endif %}
+{% if notice %}<p role="status">{{ t(notice) }}</p>{% endif %}
+{% if screen == 'error' %}
+<a href="{{ url_for('market.browse') }}">{{ t('Buy Property') }}</a>
+{% elif screen in ('register','login') %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/account.css') }}">
+<script type="module" src="{{ url_for('static', filename='js/account.js') }}"></script>
+{% set registering = screen == 'register' %}
+{% macro copy(en, te) %}{{ te if lang == 'te' else en }}{% endmacro %}
+<p>{{ copy('Use a seller account to list and manage your properties.', 'ఆస్తులను జోడించడానికి, నిర్వహించడానికి విక్రేత ఖాతా వాడండి.') }}</p>
+<form method="post" class="seller-form panel account-form" data-account="{{ screen }}"
+      data-next="{{ url_for('market.login' if registering else ('market.edit' if session.get('return_to_sell') else 'market.dashboard')) }}"
+      data-busy="{{ copy('Please wait…', 'దయచేసి వేచి ఉండండి…') }}"
+      data-invalid="{{ t('Enter an email and a password of 12 to 128 characters.' if registering else 'Email or password is incorrect.') }}"
+      data-mismatch="{{ copy('The passwords do not match.', 'పాస్‌వర్డ్‌లు సరిపోలడం లేదు.') }}"
+      data-expired="{{ copy('Reload this page and try again.', 'పేజీని మళ్లీ లోడ్ చేసి ప్రయత్నించండి.') }}"
+      data-limited="{{ t('Too many attempts. Try again later.') }}"
+      data-unavailable="{{ copy('We could not confirm your request. Check your connection and try again.', 'మీ అభ్యర్థనను నిర్ధారించలేకపోయాం. ఇంటర్నెట్ కనెక్షన్ చూసుకుని మళ్లీ ప్రయత్నించండి.') }}">
+    {{ token() }}
+    {% if not registering %}
+    <p data-after-registration role="status" hidden>{{ copy('Log in to continue. If you already had an account, use your original password.', 'కొనసాగించడానికి లాగిన్ అవ్వండి. మీకు ఇప్పటికే ఖాతా ఉంటే పాత పాస్‌వర్డ్ వాడండి.') }}</p>
+    {% endif %}
+    <label>{{ t('Email') }}<input name="email" type="email" autocomplete="username" maxlength="254" pattern="[^@\s]+@[^@\s]+\.[^@\s]+" required></label>
+    <label>{{ t('Password') }}<input name="password" type="password" autocomplete="{{ 'new-password' if registering else 'current-password' }}" minlength="12" maxlength="128" aria-describedby="password-hint" required></label>
+    <p id="password-hint">{{ copy('Use 12 to 128 characters.', '12 నుంచి 128 అక్షరాలు వాడండి.') }}</p>
+    {% if registering %}
+    <label data-confirm-label hidden>{{ copy('Confirm password', 'పాస్‌వర్డ్‌ను నిర్ధారించండి (ఐచ్ఛికం)') }}<input id="confirm-password" type="password" autocomplete="new-password" maxlength="128"></label>
+    {% endif %}
+    <label class="account-visibility" hidden><input type="checkbox" data-show-password>{{ copy('Show password', 'పాస్‌వర్డ్ చూపించండి') }}</label>
+    {% if registering %}
+    <p>{{ copy('Keep your password safe. Email verification and password reset are unavailable.', 'మీ పాస్‌వర్డ్‌ను భద్రంగా ఉంచుకోండి. ఈమెయిల్ నిర్ధారణ, పాస్‌వర్డ్ మార్చుకునే సేవ ప్రస్తుతం లేదు.') }}</p>
+    {% endif %}
+    <p role="alert" data-account-error tabindex="-1">{{ t(error) if error else '' }}</p>
+    <button class="button" type="submit">{{ title }}</button>
+    <a href="{{ url_for('market.login' if registering else 'market.register') }}">{{ t('Log in' if registering else 'Create an account') }}</a>
+</form>
+{% elif screen == 'dashboard' %}
+<div class="actions"><a class="button" href="{{ url_for('market.edit') }}">{{ t('Add Property') }}</a>{% if user.role == 'admin' %}<a class="button secondary" href="{{ url_for('market.moderation') }}">{{ t('Moderation') }}</a>{% endif %}<form method="post" action="{{ url_for('market.logout') }}">{{ token() }}<button class="button secondary">{{ t('Log out') }}</button></form></div>
+{% for item in listings %}<article class="panel">
+<h2>{{ item.fields.title or t('Untitled property') }}</h2>
+<p>{{ t(statuses[item.status]) }} · {{ item.id }}</p>
+{% if item.status == 'rejected' and item.reason %}<p>{{ t('Review reason') }}: {{ item.reason }}</p>{% endif %}
+<div class="actions">
+{% if item.status not in ('sold','withdrawn') %}<a class="button secondary" href="{{ url_for('market.edit',reference=item.id) }}">{{ t('Edit property') }}</a>{% endif %}
+<a href="{{ url_for('market.preview',reference=item.id) }}">{{ t('Listing preview') }}</a>
+{% if item.status == 'published' %}{{ stage(item,'sold','Mark sold',true) }}{% endif %}
+{% if item.status in ('draft','pending','published','rejected') %}{{ stage(item,'withdraw','Withdraw',true) }}{% endif %}
+{% if item.status == 'withdrawn' %}{{ stage(item,'restore','Restore draft') }}{% endif %}
+{% if item.status in ('draft','withdrawn','rejected') %}{{ stage(item,'delete','Delete listing',true) }}{% endif %}
+</div></article>{% else %}<p>{{ t('You have no properties yet.') }}</p>{% endfor %}
+{% elif screen == 'edit' %}
+<a href="{{ url_for('market.dashboard') }}">{{ t('My Properties') }}</a>
+{% if item and item.status in ('published','pending') %}<p class="notice">{{ t('Saving changes takes this listing out of public view until it is approved again.') }}</p>{% endif %}
+<form method="post" class="seller-form panel" id="seller-edit" data-category-sets="{{ category_sets | tojson | forceescape }}">{{ token() }}
+<p data-seller-progress role="status"></p>
+<section data-seller-step><h2 tabindex="-1">{{ t('Property and location') }}</h2>
+<div class="fields"><label>{{ t('Property type') }}<select name="category"><option value="">{{ t('Choose an option') }}</option>{% for type in categories %}<option value="{{ type }}"{% if fields.get('category') == type %} selected{% endif %}>{{ t(type) }}</option>{% endfor %}</select></label>
+</div>
+<div class="fields">
+{{ input('title','Property title',maximum=100) }}{{ input('subtype','Property subtype',maximum=60) }}
+</div>
+<label>{{ t('Description') }}<textarea name="description" maxlength="2500" rows="4">{{ fields.get('description','') }}</textarea></label>
+{{ fields_location('sell',fields.get('location_id','')) }}
+{{ input('locality','Seller-provided landmark',maximum=120) }}
+</section>
+<section data-seller-step><h2 tabindex="-1">{{ t('Size and asking price') }}</h2>
+<div class="fields">{{ input('area','Area','number') }}{{ choose('area_unit','Area unit',units.items()) }}
+<label>{{ t('Asking price') }}<input name="price" type="number" min="0" step="any" inputmode="decimal" value="{{ fields.get('price','') }}"></label>
+{{ choose('price_unit','Budget unit',[('rupees','Rupees'),('lakh','Lakhs'),('crore','Crores')]) }}
+<div data-relevant="homes">{{ input('bhk','Bedrooms','number') }}</div><div data-relevant="built">{{ input('bathrooms','Bathrooms','number') }}</div>
+<div data-relevant="built">{{ input('building_age','Building age (years)','number') }}</div>
+<div data-relevant="detached">{{ input('plot_area','Plot area','number') }}</div><div data-relevant="detached">{{ choose('plot_unit','Area unit',units.items()) }}</div>
+{{ choose('road_access','Road access',[('paved','Paved'),('gravel','Gravel'),('unpaved','Unpaved')]) }}{{ input('road_width','Road width (metres)','number') }}
+<div data-relevant="farm">{{ choose('irrigation','Irrigation',[('irrigated','Irrigated'),('rainfed','Rainfed')]) }}</div>
+<div data-relevant="farm">{{ input('water_source','Water source',maximum=70) }}</div>
+<div data-relevant="land">{{ input('land_use','Land use',maximum=70) }}</div>
+{{ input('amenities','Amenities',maximum=500) }}
+</div>{{ checkbox('negotiable','Negotiable') }}
+<p><a href="{{ url_for('estimate') }}" target="_blank" rel="noopener">{{ t('Check Property Price') }}</a> · {{ t('Optional estimate from the demonstration model.') }}</p>
+</section>
+<section data-seller-step><h2 tabindex="-1">{{ t('Contact and permission') }}</h2>
+{{ input('phone','Contact phone (+91)','tel',maximum=13) }}
+{{ checkbox('publish_phone','Publish this phone number') }}{{ checkbox('whatsapp','Allow WhatsApp enquiries') }}
+{{ input('maps','Google Maps link','url',maximum=500) }}{{ input('visits','Visit instructions',maximum=400) }}
+<div class="fields">{{ input('latitude','Latitude',maximum=20) }}{{ input('longitude','Longitude',maximum=20) }}</div>
+{{ checkbox('authorized','I own this property or have permission to list it.') }}
+{{ checkbox('publish_consent','I agree to publish these details and photos after review.') }}
+</section>
+<div class="actions"><button type="button" class="button secondary" data-seller-back hidden>{{ t('Back') }}</button><button type="button" class="button" data-seller-next hidden>{{ t('Next') }}</button>
+<button class="button secondary" name="intent" value="save">{{ t('Save Draft') }}</button><button class="button secondary" name="intent" value="preview">{{ t('Preview') }}</button></div>
+</form>
+{% if item and item.status in ('draft','rejected') %}
+<section class="panel"><h2>{{ t('Property photos') }}</h2><p>{{ t('Add up to five JPEG, PNG or WebP photos. Each must be 6 MB or smaller. Use photos you have permission to publish.') }}</p>
+<div class="seller-gallery">{% for id in item.photos %}<div><img class="seller-photo" alt="{{ t('Photo supplied by the seller') }} · {{ loop.index }}" src="{{ url_for('market.photo',image_id=id) }}" width="480" height="320" loading="lazy">
+<form method="post" action="{{ url_for('market.remove_photo',reference=item.id,image_id=id) }}" data-confirm="{{ t('Are you sure?') }}">{{ token() }}<button class="button secondary">{{ t('Remove photo') }}</button></form></div>{% endfor %}</div>
+<form method="post" enctype="multipart/form-data" action="{{ url_for('market.upload',reference=item.id) }}">{{ token() }}<label>{{ t('Choose a photo') }}<input name="photo" type="file" accept="image/jpeg,image/png,image/webp" required></label><button class="button">{{ t('Upload photo') }}</button></form>
+</section>{% elif not item %}<p>{{ t('Save a draft before adding photos.') }}</p>{% endif %}
+{% elif screen in ('preview','detail') %}
+<article class="panel"><h2>{{ item.fields.title or t('Untitled property') }}</h2>
+{% if item.price %}<strong class="listing-title-price">{{ item.price_label }}</strong>{% endif %}
+{% if screen == 'detail' %}<p class="notice">{{ t('Seller-listed property. The platform has not verified ownership, identity or availability.') }}</p>{% endif %}
+{% if item.photos %}<div class="seller-gallery" data-photo-gallery>
+{% for image in item.photos %}<a class="gallery-trigger" data-gallery-photo href="{{ url_for('market.photo',image_id=image) }}" aria-label="{{ t('Enlarge photo') }} {{ loop.index }}">
+<img class="seller-photo" src="{{ url_for('market.photo',image_id=image) }}" alt="{{ t('Photo supplied by the seller') }} · {{ loop.index }}" width="480" height="320" loading="lazy"></a>{% endfor %}
+</div>{% endif %}{{ facts(item) }}
+{% if screen == 'preview' %}
+<dl class="facts">
+<dt>{{ t('Contact Seller') }}</dt><dd>{% if item.fields.publish_phone and item.fields.phone %}{{ item.fields.phone }}{% if item.fields.whatsapp %} · WhatsApp{% endif %}{% else %}{{ t('The seller has not shared contact details.') }}{% endif %}</dd>
+<dt>{{ t('Google Maps link') }}</dt><dd>{% if item.map_url %}<a href="{{ item.map_url }}" target="_blank" rel="noopener noreferrer">{{ t('View general locality on Google Maps' if item.general_map else 'View on Google Maps') }}</a>{% else %}—{% endif %}</dd>
+</dl>
+{% if estimate_label %}<p role="status">{{ t('Model-estimated price') }}: <strong>{{ estimate_label }}</strong></p><p class="notice">{{ t('This estimate uses a model trained on simulated data and assumes the usual area basis for this property type. It does not change your asking price.') }}</p>{% endif %}
+<form method="post" action="{{ url_for('market.estimate',reference=item.id) }}">{{ token() }}<button class="button secondary">{{ t('Check Property Price') }}</button></form>
+<div class="actions"><a href="{{ url_for('market.edit',reference=item.id) }}">{{ t('Edit property') }}</a>{% if item.status in ('draft','rejected') %}{{ stage(item,'submit','Submit for approval') }}{% endif %}</div>
+{% else %}
+<div class="actions">
+{% if item.map_url %}<a class="button secondary" href="{{ item.map_url }}" target="_blank" rel="noopener noreferrer">{{ t('View general locality on Google Maps' if item.general_map else 'View on Google Maps') }}</a>{% endif %}
+{% if item.fields.phone %}<a class="button" href="tel:{{ item.fields.phone }}">{{ t('Contact Seller') }}</a>{% if item.fields.whatsapp %}<a class="button secondary" href="https://wa.me/{{ item.fields.phone[1:] }}" target="_blank" rel="noopener noreferrer">WhatsApp</a>{% endif %}{% endif %}
+<button type="button" class="button secondary" data-public-save="{{ item.id }}"{% if saved %} disabled{% endif %}>{{ t('Saved Properties' if saved else 'Save property') }}</button>
+<button type="button" class="button secondary" data-public-compare="{{ item.id }}">{{ t('Add to comparison') }}</button>
+<button type="button" class="button secondary" data-share>{{ t('Share Property') }}</button>
+</div><p role="status" data-market-feedback></p>
+{% if item.fields.phone %}<p>{{ t('Contact the seller to arrange a visit. Visit details need confirmation. Avoid paying before checking the property and documents.') }}</p>{% else %}<p>{{ t('The seller has not shared contact details.') }}</p>{% endif %}
+<details><summary>{{ t('Report Listing') }}</summary><form method="post" action="{{ url_for('market.report',reference=item.id) }}">{{ token() }}<label>{{ t('Report reason') }}<textarea name="reason" minlength="5" maxlength="500" required></textarea></label><button class="button">{{ t('Send report') }}</button></form></details>
+{% endif %}</article>
+{% elif screen == 'browse' %}
+<p>{{ t('Browse properties submitted by sellers.') }} <a href="{{ url_for('find') }}">{{ t('Demo Properties') }}</a></p>
+<form class="panel" method="get" action="{{ url_for('market.browse') }}" id="seller-search"><a href="/buy">{{ t('Clear filters') }}</a><div class="fields">
+<label>{{ t('Property type') }}<select name="category"><option value="">{{ t('Any property type') }}</option>{% for type in categories %}<option value="{{ type }}"{% if criteria.get('category') == type %} selected{% endif %}>{{ t(type) }}</option>{% endfor %}</select></label>
+<label>{{ t('Maximum budget (lakhs)') }}<input type="number" name="budget" step="any" min="0" value="{{ criteria.get('budget','') }}"></label>
+{{ input('min_budget','Minimum budget (lakhs)','number') }}
+<label>{{ t('Sort results') }}<select name="sort">{% for value,label in [('new','Newest first'),('low','Lowest price first'),('high','Highest price first')] %}<option value="{{ value }}"{% if criteria.get('sort') == value %} selected{% endif %}>{{ t(label) }}</option>{% endfor %}</select></label>
+</div>{{ fields_location('buy',criteria.get('location_id','')) }}
+<details{% if criteria.get('area_min') or criteria.get('area_max') or criteria.get('road') or criteria.get('other_states') or criteria.get('smaller_area') or criteria.get('other_categories') %} open{% endif %}><summary>{{ t('Advanced preferences') }}</summary>
+<div class="fields">{{ input('area_min','Minimum area','number') }}{{ input('area_max','Maximum area','number') }}{{ choose('area_unit','Area unit',units.items()) }}{{ choose('road','Required road access',[('paved','Paved'),('gravel','Gravel'),('unpaved','Unpaved')]) }}</div>
+{{ checkbox('other_states','Include options in other states if there are no matches') }}
+{{ checkbox('smaller_area','Include smaller properties if there are no matches') }}
+{{ checkbox('other_categories','Include other property types if there are no matches') }}</details>
+<div class="actions"><button class="button">{{ t('Search seller listings') }}</button></div></form>
+{% if listings %}<div class="cards">{% for item in listings %}{{ listing_card(item) }}{% endfor %}</div>
+{% else %}<p>{{ t('No published seller listings match these filters. Change the options above to try again.') }}</p>
+<div class="actions"><a class="button secondary" href="#seller-search">{{ t('Edit Search') }}</a>
+<a class="button secondary" href="{{ url_for('find') }}">{{ t('Demo Properties') }}</a>
+<a class="button secondary" href="/sell">{{ t('Sell Property') }}</a>
+{% if location_path|length > 1 %}<a class="button secondary" href="{{ url_for('market.browse', **dict(criteria, location_id=location_path[0].location_id, page=1)) }}">{{ t('Explore Other Areas') }}</a>{% endif %}</div>{% endif %}
+{% if alternatives %}<h2>{{ t('Other options within your budget') }}</h2><div class="cards">{% for item in alternatives %}{{ listing_card(item) }}{% endfor %}</div>{% endif %}
+{% if criteria.get('page',1)|int > 1 %}<a class="button secondary" href="{{ url_for('market.browse', **dict(criteria, page=criteria.page|int - 1)) }}">{{ t('Previous page') }}</a>{% endif %}
+{% if next_page %}<a class="button secondary" href="{{ url_for('market.browse', **dict(criteria, page=next_page)) }}">{{ t('Next page') }}</a>{% endif %}
+{% elif screen == 'moderation' %}
+<h2>{{ t('Pending approval') }}</h2>
+{% for item in listings %}<article class="panel"><h3>{{ item.fields.title }}</h3>{{ facts(item) }}<div class="seller-gallery">{{ photos(item,true) }}</div>
+<form method="post" action="{{ url_for('market.moderate',reference=item.id) }}">{{ token() }}<label>{{ t('Review reason') }}<textarea name="reason" maxlength="500"></textarea></label><div class="actions"><button class="button" name="action" value="approve">{{ t('Approve') }}</button><button class="button secondary" name="action" value="reject">{{ t('Reject') }}</button></div></form></article>
+{% else %}<p>{{ t('No listings are waiting for review.') }}</p>{% endfor %}
+<h2>{{ t('Property reports') }}</h2>
+{% for report in reports %}<article class="panel"><p>{{ report.listing_id }} · {{ report.created_at }}</p><p>{{ report.reason }}</p>
+{% if report.status == 'published' %}<a href="{{ url_for('market.detail',reference=report.listing_id) }}">{{ t('View Details') }}</a>
+<form method="post" action="{{ url_for('market.moderate',reference=report.listing_id) }}">{{ token() }}<label>{{ t('Review reason') }}<textarea name="reason" maxlength="500" required></textarea></label><button class="button secondary" name="action" value="unpublish">{{ t('Unpublish') }}</button></form>{% endif %}</article>
+{% else %}<p>{{ t('No property reports yet.') }}</p>{% endfor %}
+{% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,77 @@
+{% macro tr(en, te) %}{{ te if lang == 'te' else en }}{% endmacro %}
+{% set views = [
+    ('overview', tr('Overview', 'మొత్తం దృశ్యం'), tr('The two-storey villa faces a terrace with a pool on the right.', 'రెండు అంతస్తుల విల్లా ముందు ఆరుబయట కుడి వైపున ఈత కొలను ఉంది.')),
+    ('entrance', tr('Entrance', 'ప్రవేశ ద్వారం'), tr('Two shallow steps lead to a recessed timber door beside the stone wall.', 'రాతి గోడ పక్కన రెండు చిన్న మెట్లు ఎక్కితే లోపలికి ఉన్న చెక్క తలుపు కనిపిస్తుంది.')),
+    ('balcony', tr('Balcony', 'బాల్కనీ'), tr('Timber fins shade the upper floor beside a glass balcony rail.', 'గాజు రెయిలింగ్ పక్కన ఉన్న చెక్క పలకలు పై అంతస్తుకు నీడనిస్తాయి.')),
+    ('pool', tr('Pool terrace', 'ఈత కొలను'), tr('The pool runs along the living room windows. Loungers sit to the left.', 'హాలు కిటికీల వెంట ఈత కొలను ఉంది. ఎడమవైపు విశ్రాంతి కుర్చీలు ఉన్నాయి.'))
+] %}
+{% macro elevation() %}
+<svg class="tour-drawing" viewBox="0 0 480 255" role="img" aria-label="{{ tr('Villa front elevation with entrance, balcony and pool', 'ప్రవేశ ద్వారం, బాల్కనీ, ఈత కొలనుతో విల్లా ముందు భాగం') }}">
+    <g fill="none" stroke="#6da4e7" stroke-width=".8">
+        <path d="M17 199H463M85 214H395M115 48V216M365 48V216" stroke-dasharray="4 5"/>
+        <path d="M32 198V120M440 198V110M403 198V134"/>
+        {% for x,y,r in [(32,133,23),(440,119,30),(403,152,16)] %}
+        <circle cx="{{ x }}" cy="{{ y }}" r="{{ r }}" fill="#143461"/>
+        <path d="M{{ x }} {{ y+20 }}v-28m0 17 12-12m-12 17-12-12"/>
+        {% endfor %}
+    </g>
+    <g fill="#143461" stroke="#c2dcfa" stroke-width="1.4">
+        <path d="M60 199V126H420V199ZM115 126V53H365V126Z"/>
+        <path fill="#234f8c" d="M52 118H428V128H52ZM108 45H372V54H108Z"/>
+        <path fill="#0a203f" d="M80 129H150V198H80ZM183 129H419V198H183ZM250 55H365V118H250Z"/>
+        <path d="M79 129H149V198H79M62 138H147M62 148H147M62 158H147M62 168H147M62 178H147M62 188H147"/>
+        <path class="tour-entrance" d="M152 195V139H180V195ZM143 195H188V200H143ZM138 200H193V205H138Z"/>
+        <path d="M175 161V174" stroke-width="3"/>
+        {% for i in range(19) %}<path d="M{{ 119+i*7 }} 55v62" stroke-width="2"/>{% endfor %}
+        {% for i in range(5) %}<path d="M{{ 220+i*40 }} 130v68"/>{% endfor %}
+        <path d="M288 55V118M326 55V118"/>
+        <path class="tour-balcony" fill-opacity=".6" d="M249 96H366V118H249ZM249 92H366"/>
+        <path class="tour-pool" d="M231 212H396L428 235H222Z"/>
+        <path d="M244 220h52m40 7h63m-115 2h25M61 205H419"/>
+    </g>
+</svg>
+{% endmacro %}
+<section class="shell" id="villa-tour" data-architecture aria-labelledby="villa-title">
+    <div class="tour-invite">
+        <div>
+            <h2 id="villa-title">{{ tr('Explore a villa in 3D', 'విల్లాను 3Dలో చూడండి') }}</h2>
+            <p>{{ tr('Look around a sample exterior at your own pace. This model is for illustration only.', 'నమూనా విల్లా వెలుపలి భాగాన్ని మీకు నచ్చిన విధంగా చూడండి. ఈ నమూనా కేవలం అవగాహన కోసం.') }}</p>
+            <button type="button" data-architecture-load aria-haspopup="dialog" aria-controls="tour-dialog" hidden>{{ tr('Start 3D tour', '3D పర్యటన ప్రారంభించండి') }}</button>
+        </div>
+        {{ elevation() }}
+    </div>
+    <dialog id="tour-dialog" aria-labelledby="tour-heading">
+        <div class="tour-bar">
+            <h2 id="tour-heading">{{ tr('Sample villa exterior', 'నమూనా విల్లా వెలుపలి భాగం') }}</h2>
+            <button type="button" autofocus data-architecture-stop>{{ tr('Exit tour', 'బయటకు') }} ×</button>
+        </div>
+        <div class="tour-stage" data-architecture-view>
+            <div data-architecture-poster>{{ elevation() }}</div>
+            {% for key, label, description in views if key != 'overview' %}
+            <button type="button" data-hotspot="{{ key }}" aria-label="{{ label }}" title="{{ label }}" hidden><span aria-hidden="true">+</span></button>
+            {% endfor %}
+        </div>
+        <div class="tour-panel">
+            <p role="status" data-architecture-status
+               data-loading="{{ t('Loading 3D view…') }}"
+               data-failure="{{ tr('3D is unavailable. Explore the drawing and descriptions instead.', '3D అందుబాటులో లేదు. బొమ్మను, వివరణలను చూడండి.') }}"></p>
+            <button type="button" data-retry hidden>{{ t('Try again') }}</button>
+            <div class="tour-views" role="group" aria-label="{{ tr('Viewpoints', 'దృశ్యాలు') }}">
+                {% for key, label, description in views %}
+                <button type="button" data-view="{{ key }}" data-description="{{ description }}" aria-pressed="{{ 'true' if loop.first else 'false' }}">{{ label }}</button>
+                {% endfor %}
+            </div>
+            <p id="tour-description" aria-live="polite">{{ views[0][2] }}</p>
+            <div data-architecture-controls hidden>
+                <div class="tour-actions" role="group" aria-label="{{ t('Interactive architectural model') }}">
+                    <button type="button" data-pan aria-pressed="false">{{ tr('Pan', 'కదల్చండి') }}</button>
+                    {% for action, label, icon in [('left', tr('Move left','ఎడమకు'),'←'),('right', tr('Move right','కుడికి'),'→'),('up',tr('Move up','పైకి'),'↑'),('down',tr('Move down','కిందకు'),'↓'),('out',t('Zoom out'),'−'),('in',t('Zoom in'),'+')] %}
+                    <button type="button" data-architecture-orbit="{{ action }}" aria-label="{{ label }}" title="{{ label }}">{{ icon }}</button>
+                    {% endfor %}
+                    <button type="button" data-architecture-reset>{{ t('Reset view') }}</button>
+                </div>
+                <p id="tour-help">{{ tr('Drag or use arrow keys to rotate. Select Pan to move the view. Pinch or use + and − to zoom. Home resets the view.', 'తిప్పడానికి లాగండి లేదా బాణం కీలను వాడండి. దృశ్యాన్ని జరపడానికి కదల్చండి ఎంచుకోండి. జూమ్ కోసం రెండు వేళ్లు లేదా +, − వాడండి. మొదటి దృశ్యం కోసం Home నొక్కండి.') }}</p>
+            </div>
+        </div>
+    </dialog>
+</section>

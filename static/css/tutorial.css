@@ -1,0 +1,22 @@
+#market-guide {
+    position:fixed; inset:auto 0 1rem; margin:0 auto; width:min(29rem,94vw);
+    max-height: min(85dvh,32rem); overflow:auto; padding:clamp(14px,3vw,24px);
+    background:var(--surface); color:var(--ink); border:1px solid var(--control-line); border-radius:var(--panel-radius);
+    box-shadow:0 14px 52px #0006; text-align:left;
+}
+#market-guide.guide-top {inset:1rem 0 auto}
+#market-guide::backdrop {background:#05080e75}
+#market-guide h2 {color:var(--ink);font-size:1.4rem;line-height:1.45;margin:.4rem 0}
+#market-guide p {color:var(--muted);font-size:1rem;line-height:1.55;margin:0 0 .8rem}
+#market-guide small {color:var(--accent);font-weight:700}
+#market-guide :is(button,a) {
+    display:inline-flex;align-items:center;justify-content:center;min-height:44px;
+    background:var(--surface-raised);color:var(--ink);font:inherit;font-size:.92rem;
+    border:0;border-radius:7px;margin:3px;padding:.45rem .7rem;cursor:pointer;
+}
+#market-guide [hidden] {display:none}
+#market-guide button:last-child {background:var(--gold);color:var(--accent-ink)}
+#market-guide :is(button,a):hover {background:var(--accent-hover);color:var(--accent-ink)}
+#market-guide :focus-visible,.guide-target {outline:3px solid var(--focus);outline-offset:3px}
+#market-guide h2:focus {outline:none;box-shadow:none}
+@media(max-width:400px){#market-guide button {padding:.4rem;font-size:.85rem}}

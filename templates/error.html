@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% set title = t('Page unavailable') %}
+{% block content %}
+<section class="shell section page-shell">
+    <h1>{{ t('Page unavailable') }}</h1>
+    <p>{{ t('This page may have moved or may not be available to you.') }}</p>
+    <div class="actions"><a class="button" href="{{ url_for('home') }}">{{ t('Home') }}</a>
+    <a class="button secondary" href="{{ url_for('market.browse') }}">{{ t('Buy Property') }}</a></div>
+</section>
+{% endblock %}

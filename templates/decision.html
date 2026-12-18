@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% from "components.html" import options, input, units, locations, road, farm with context %}
+{% set title = t('Decision Assistant') %}
+{% block content %}
+<section class="shell section page-shell decision">
+    <div class="section-head">
+        <h1>{{ title }}</h1>
+        <p>{{ t('Find options within budget, try a change and compare your choices in a report.') }}</p>
+    </div>
+    <form id="decision-form" novalidate>
+        <div class="decision-input">
+            <h2 tabindex="-1" id="form-title">{{ t('Your requirements') }}</h2>
+            <div class="fields">
+                {{ options('purpose','Buying for',[('home','Own a home'),('agriculture','Agriculture'),('business','Business'),('investment','Investment exploration')],false) }}
+                <label>{{ t('Property type') }}<select name="category">
+                    {% for name in categories %}<option value="{{ name }}"{% if name == 'Apartments' %} selected{% endif %}>{{ t(name) }}</option>{% endfor %}
+                </select></label>
+                {{ options('source','Listing source',[('demo','Demo Properties'),('seller','Seller listings')],false) }}
+            </div>
+            <p class="caption" id="source-note"></p>
+            <details id="extra-types">
+                <summary>{{ t('Include other property types') }}</summary>
+                <div class="actions">{% for name in categories %}
+                    <label class="checkbox"><input type="checkbox" name="extra" value="{{ name }}">{{ t(name) }}</label>
+                {% endfor %}</div>
+            </details>
+            <div class="fields decision-pair">
+                {{ input('budget','Maximum budget',0.0000001,true) }}
+                {{ options('unit','Budget unit',[('100000','Lakhs'),('10000000','Crores'),('1','Rupees')],false) }}
+                {{ input('min_area','Minimum area (optional)',0.0001) }}{{ units() }}
+            </div>
+            <div class="actions">
+                <label class="checkbox"><input type="checkbox" name="fixed">{{ t('I have a preferred location') }}</label>
+            </div>
+            <div id="location-area" hidden>
+                {{ locations('decision',true) }}
+                <label class="checkbox"><input type="checkbox" name="suggest">{{ t('If nothing matches, show other areas in the same state') }}</label>
+            </div>
+            <details id="features" class="search-filters">
+                <summary>{{ t('Must-haves and preferences') }}</summary>
+                <div class="fields">
+                    <div data-for="residential">{{ input('bhk','Bedrooms',1,false,'1') }}</div>
+                    <div data-for="residential">{{ input('min_bathrooms','Minimum bathrooms',0,false,'1') }}</div>
+                    <div data-for="built">{{ input('max_building_age_years','Maximum building age',0,false,'1') }}</div>
+                    <div data-for="commercial">{{ options('property_subtype','Commercial type',[('office','Office'),('shop','Shop'),('warehouse','Warehouse')]) }}</div>
+                    {{ farm() }}
+                    {{ road('required_road_access','Required road access') }}
+                    {{ road('preferred_road_access','Preferred road access') }}
+                </div>
+                <div class="fields" id="amenity-controls"></div>
+            </details>
+            <p role="alert" id="decision-error"></p>
+            <div class="actions">
+                <button type="submit" class="button" id="run">{{ t('Find my options') }}</button>
+                <button type="button" class="button secondary" id="cancel" hidden>{{ t('Cancel') }}</button>
+            </div>
+        </div>
+        <aside id="plan-overview" aria-labelledby="plan-heading">
+            <figure class="property-photo"><img id="plan-image" width="480" height="320" alt=""><figcaption>{{ t('Illustration') }}</figcaption></figure>
+            <h2 id="plan-heading">{{ t('Your budget') }}</h2>
+            <strong class="decision-price" id="plan-budget"></strong>
+            <p class="caption" id="plan-summary"></p>
+            <p class="notice">{{ t('We use asking prices only. Taxes, registration and other costs are extra.') }}</p>
+        </aside>
+    </form>
+    <p role="status" id="decision-status"></p>
+    <section id="options" hidden>
+        <h2 id="result-title" tabindex="-1"></h2>
+        <p id="selection"></p>
+        <div class="actions">
+            <button type="button" id="what-if" class="button">{{ t('What if I change my requirements?') }}</button>
+            <button type="button" id="apply" class="button" hidden>{{ t('Apply changes') }}</button>
+            <button type="button" id="reset" class="button secondary" hidden>{{ t('Reset to original requirements') }}</button>
+            <button type="button" id="edit" class="button secondary">{{ t('Edit search') }}</button>
+        </div>
+        <div id="impact"></div>
+        <p class="notice" id="limits"></p>
+        <div class="result-bar">
+            <h2 id="match-count" tabindex="-1"></h2>
+            <button type="button" id="open-report" class="button secondary">{{ t('View decision report') }}</button>
+        </div>
+        <p id="match-guide"></p>
+        <div id="choices" class="cards"></div>
+        <div class="actions">
+            <button type="button" class="button secondary" id="next-options" hidden>{{ t('Load more properties') }}</button>
+            <button type="button" class="button" id="compare-report">{{ t('Compare in report') }}</button>
+        </div>
+    </section>
+    <section id="report" hidden aria-labelledby="report-title">
+        <p class="report-brand">EstateWise AI</p>
+        <h2 id="report-title" tabindex="-1">{{ t('Property decision report') }}</h2>
+        <div class="actions">
+            <button class="button" type="button" id="print">{{ t('Print or save as PDF') }}</button>
+            <button class="button secondary" type="button" id="close-report">{{ t('Back to options') }}</button>
+        </div>
+        <div id="report-content"></div>
+        <p class="notice">{{ t('We use asking prices only. Taxes, registration and other costs are extra.') }}</p>
+        <p>{{ t('The estimate model uses simulated prices. BIS forecasts cover housing indices, not individual properties.') }}</p>
+        <p>{{ t('Check ownership, costs and availability independently. This report is for comparison only.') }}</p>
+    </section>
+</section>
+{% endblock %}

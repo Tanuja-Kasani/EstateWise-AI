@@ -1,0 +1,116 @@
+.discovery .shell {width:min(88%,80rem)}
+.discovery .block {padding-block:clamp(2rem,4vw,4rem)}
+.discovery h2 {font-size:clamp(1.75rem,3vw,2.7rem);margin-bottom:1.4rem}
+.lead-photo {position:relative;isolation:isolate;background:#090d14;padding:clamp(3rem,5.6vw,6rem) 0 1.3rem}
+.lead-photo>img,.lead-photo:after {position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 58%;z-index:-2}
+.lead-photo:after {content:"";z-index:-1;background:linear-gradient(90deg,#070d17f7,#0a101ac4 27%,transparent 75%),linear-gradient(transparent 48%,#090d14 99%)}
+.kicker,.journey small {display:flex;align-items:center;gap:1rem;font:600 .8rem/1.5 var(--body-font);color:#e1c692}
+:lang(en) :is(.kicker,.journey small) {letter-spacing:.18em;text-transform:uppercase}
+.kicker:before,.journey small:before {content:"";width:2.6rem;border-top:1px solid}
+.lead-photo h1 {font-size:clamp(3.2rem,5.7vw,5.6rem);margin:1.2rem 0;line-height:1.01;letter-spacing:-.045em}
+.lead-photo em {display:block;color:#edd5a6}
+html[lang=te] .lead-photo h1 {font-size:clamp(2rem,3.6vw,3.6rem)}
+html[lang=te] .lead-photo em {font-style:normal}
+.lead-photo p {max-width:42ch;font-size:clamp(1rem,1.25vw,1.15rem);color:#e1e6ed;margin-bottom:clamp(2.4rem,4.5vw,4.5rem)}
+#quick-search {
+    display:grid;grid-template-columns:1fr 1.1fr 1fr auto;align-items:center;
+    background:#101925fa;padding:1.35rem .5rem;max-width:72rem;
+    border:1px solid #c8a87663;border-radius:var(--panel-radius);box-shadow:0 12px 28px #0002
+}
+#quick-search label {min-width:0;padding-inline:clamp(1rem,2vw,2rem);font-size:.92rem;color:#e0c696;display:grid;gap:.35rem}
+#quick-search label+label {border-left:1px solid #ffffff2e}
+#quick-search :is(input,select) {min-width:0;width:100%;height:2.65rem;min-height:0;color:var(--ink);background:transparent;border:0;padding:0;font:400 1.08rem var(--body-font);margin:0;appearance:auto}
+#quick-search select option {background:#101b2c}
+#quick-search input::placeholder {color:#c1ccdb}
+#quick-search button {min-height:54px;padding-inline:2rem;margin-inline:1rem;border-radius:99px}
+.lead-links {display:flex;gap:1.8rem;align-items:center;margin-top:1rem;flex-wrap:wrap}
+.lead-links :is(a,button) {display:inline-flex;align-items:center;gap:.6rem;color:#e0e5ec;background:none;border:0;font:500 .95rem var(--body-font);min-height:44px;padding:0;text-decoration:none;cursor:pointer}
+.lead-links a:after {content:"↗";color:var(--gold);transition:transform .2s}
+.lead-links a:hover:after {transform:translate(2px,-2px)}
+.lead-links :is(a,button):hover {color:var(--accent-hover)}
+#tutorial-replay {color:var(--muted)}
+.types {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.5rem 1.25rem}
+.types .category-card {display:block;border:0;background:transparent;color:var(--ink);border-radius:0;overflow:visible}
+.types .category-card img {width:100%;height:auto;aspect-ratio:2.05;object-fit:cover;display:block;border-radius:var(--image-radius);transition:transform .35s ease}
+.types .category-card span {display:flex;justify-content:space-between;gap:.4rem;align-items:center;padding:.65rem .15rem 0;font:500 1.08rem/1.4 var(--body-font);white-space:normal;overflow:visible}
+.types .category-card span:after {content:"↗";color:var(--gold);transition:transform .22s}
+.types .category-card:hover {color:var(--accent-hover)}
+.types .category-card:hover span:after {transform:translate(2px,-2px)}
+@media(hover:hover) and (prefers-reduced-motion:no-preference) {
+    .types .category-card:hover img {transform:translateY(-4px)}
+}
+#featured {padding-top:0}
+#featured p,.sell-band p,#contact-guide {color:var(--muted);max-width:75ch}
+#featured .button,.sell-band .button {margin:1rem .45rem 0 0}
+.listings,.benefits {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.5rem}
+.listings article {overflow-wrap:anywhere}
+.listings img {width:100%;aspect-ratio:1.5;object-fit:cover;border-radius:var(--image-radius)}
+.listings h3 {margin:.8rem 0}
+.opportunities {background:#0d1623}
+.journey-heading {display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:.6rem;margin-bottom:1.7rem}
+.journey-heading h2 {margin:0}
+.journey {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
+.journey article {position:relative;isolation:isolate;display:flex;align-items:end;min-height:24rem;border-radius:var(--surface-radius);background:#101b2c;overflow:hidden}
+.journey figure,.journey figure:after {position:absolute;inset:0;z-index:-1}
+.journey figure:after {content:"";background:linear-gradient(transparent,#070c14ed 86%);z-index:1}
+.journey img {width:100%;height:100%;object-fit:cover}
+.journey article>div {padding:2rem}
+.journey h3 {font-size:clamp(1.8rem,3vw,3rem);margin:.6rem 0}
+.journey p {color:#edf1f6;margin-bottom:1.2rem;max-width:36ch}
+.journey .without-photo figure {display:none}
+.scene-track.live {height:205vh}
+.live .journey {display:block;position:sticky;top:10vh;height:80vh;border-radius:var(--surface-radius);background:#090d14;overflow:hidden}
+.live article {position:absolute;inset:0;min-height:0;opacity:0;transition:opacity .53s ease;pointer-events:none}
+.live article.current {opacity:1;pointer-events:auto;z-index:1}
+.live figure:after {background:linear-gradient(90deg,#070c14f2,#070c1494 37%,transparent 82%),linear-gradient(transparent 58%,#070c14d9)}
+.live article>div {padding:0 6% 15vh;max-width:58%;transform:translateY(16px);transition:transform .55s ease}
+.live article.current>div {transform:none}
+/* The sticky stack shares a viewport. Native lazy loading otherwise requests
+   all six previews before the first scroll. Keep the static fallback intact. */
+.live img:not([srcset]) {display:none}
+.live h3 {font-size:clamp(2.6rem,4.4vw,4.5rem)}
+.live img {transform:perspective(100rem) scale(1.09) rotateY(-3deg);transition:transform 1.15s cubic-bezier(.2,.65,.3,1)}
+.live .current img {transform:perspective(100rem) scale(1.01) rotateY(0)}
+.scene-index {position:absolute;z-index:2;inset:auto 6% 4vh;display:flex;gap:.5rem}
+.scene-index button {flex:1;min-height:44px;border:0;border-radius:var(--radius);border-top:2px solid #ffffff70;color:#fff;text-align:left;background:#090d146b;padding-left:.75rem;cursor:pointer;font-variant-numeric:tabular-nums}
+.scene-index button:is(:hover,[aria-pressed=true]) {border-color:#ebcb97;color:#ffe6bc;background:#101b2c}
+.benefits a {border-top:1px solid var(--gold);padding:1.3rem 0;font-size:1.12rem;text-decoration:none}
+.benefits a:hover {text-decoration:underline}
+.benefits span {display:block;margin-top:.5rem;color:var(--muted);font-size:1rem}
+#villa-demo {margin-block:1.5rem}
+#villa-demo .shell {width:100%}
+.sell-band {background:var(--surface);padding:clamp(1.4rem,3vw,3rem);margin:1.5rem 0;border-radius:var(--panel-radius)}
+.sell-band h2 {margin-bottom:.65rem}
+@media(max-width:1000px){
+    #quick-search {grid-template-columns:repeat(2,minmax(0,1fr));row-gap:1.2rem}
+    #quick-search label:nth-child(3) {border:0}
+    .types {grid-template-columns:repeat(3,minmax(0,1fr))}
+    .listings {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:760px){
+    .discovery .shell {width:calc(100% - 2rem)}
+    .journey,.benefits,.listings {grid-template-columns:1fr}
+    .journey article {min-height:21rem}
+    .journey article>div {padding:1.3rem}
+    .benefits {gap:0}
+    .lead-photo {padding:3rem 0 .5rem}
+    .lead-photo>img {height:26rem;object-position:70% center}
+    .lead-photo:after {background:linear-gradient(90deg,#090d14ce,#090d1438),linear-gradient(#090d141a,#090d1466 9rem,#090d14 26rem)}
+    .lead-photo p {margin-bottom:2rem;max-width:32ch}
+    .lead-links {gap:0 1rem}
+    .lead-links :is(a,button) {font-size:.92rem}
+    .types .category-card img {aspect-ratio:1.5}
+    .types {gap:1.2rem .75rem}
+}
+@media(max-width:580px){
+    #quick-search {grid-template-columns:1fr;padding:.6rem 1rem 1rem;gap:0}
+    #quick-search label {padding:.5rem 0;gap:0}
+    #quick-search label+label {border:0;border-top:1px solid var(--line)}
+    #quick-search button {margin:.45rem 0 0;min-height:46px}
+    .types {grid-template-columns:repeat(2,minmax(0,1fr))}
+    .types .category-card span {font-size:.95rem}
+    .types .category-card span:after {display:none}
+    .lead-photo h1 {font-size:clamp(2.8rem,12.5vw,3.7rem)}
+    .lead-photo p {font-size:1rem;text-wrap:balance}
+    .kicker {font-size:.74rem}
+}
