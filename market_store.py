@@ -1,4 +1,5 @@
-"""Additive SQLite schema for accounts, listings, media and moderation."""
+"""Additive marketplace schema for accounts, listings, media and moderation."""
+from flask import current_app
 from storage import connection
 
 SCHEMA = """
@@ -45,6 +46,6 @@ CREATE TABLE IF NOT EXISTS market_audit (
 
 def database():
     db = connection()
-    if not db.execute("SELECT 1 FROM sqlite_master WHERE name = 'market_audit'").fetchone():
+    if not current_app.config.get("DATABASE_URL") and not db.execute("SELECT 1 FROM sqlite_master WHERE name = 'market_audit'").fetchone():
         db.executescript("BEGIN IMMEDIATE;" + SCHEMA + "COMMIT;")
     return db

@@ -146,8 +146,8 @@ def test_seller_privacy_and_missing_preferences(client):
     with client.application.app_context():
         db = database()
         with db:
-            owner = db.execute("INSERT INTO market_accounts(email,password_hash) VALUES (?,?)",
-                               ("fixture@example.invalid", "disabled")).lastrowid
+            owner = db.execute("INSERT INTO market_accounts(email,password_hash) VALUES (?,?) RETURNING id",
+                               ("fixture@example.invalid", "disabled")).fetchone()["id"]
             for state in ("draft", "rejected", "pending", "withdrawn", "sold", "published"):
                 fields = dict(phone="private-contact", publish_phone=False, title="Fixture apartment",
                               area="100", area_unit="sq yd", amenities="", road_access="", bhk="2")
