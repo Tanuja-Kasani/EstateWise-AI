@@ -39,6 +39,7 @@ def create_app(config=None):
         raise RuntimeError("Set ESTATEWISE_SECRET_KEY to a strong random secret before production startup.")
     app.config.from_mapping(
         SECRET_KEY=secret,
+        DATABASE_URL=os.environ.get("DATABASE_URL"),
         DATABASE=os.environ.get("ESTATEWISE_DATABASE", str(Path(app.instance_path) / "estatewise.sqlite3")),
         MAX_CONTENT_LENGTH=64 * 1024,
         SESSION_COOKIE_NAME="estatewise_session",
@@ -49,6 +50,8 @@ def create_app(config=None):
     )
     if config:
         app.config.update(config)
+        if "DATABASE" in config and "DATABASE_URL" not in config:
+            app.config["DATABASE_URL"] = None
     if not app.config["SECRET_KEY"]:
         app.config["SECRET_KEY"] = local_secret(app.instance_path)
     app.extensions["estate_services"] = Services()

@@ -109,9 +109,9 @@ def throttle(scope, limit, seconds):
         db.execute("DELETE FROM market_limits WHERE scope LIKE ? AND bucket < ?", (scope.split(":")[0] + ":%", bucket - 2))
         count = db.execute("""
             INSERT INTO market_limits VALUES (?, ?, 1)
-            ON CONFLICT(scope, bucket) DO UPDATE SET attempts = MIN(attempts + 1, ?)
+            ON CONFLICT(scope, bucket) DO UPDATE SET attempts = CASE WHEN market_limits.attempts < ? THEN market_limits.attempts + 1 ELSE market_limits.attempts END
             RETURNING attempts
-        """, (scope, bucket, limit + 1)).fetchone()[0]
+        """, (scope, bucket, limit + 1)).fetchone()["attempts"]
     if count > limit:
         abort(429)
 
@@ -135,7 +135,7 @@ def register():
         return page("register", error=str(error)), 400
     db = database()
     with db:
-        db.execute("INSERT OR IGNORE INTO market_accounts(email,password_hash) VALUES (?,?)",
+        db.execute("INSERT INTO market_accounts(email,password_hash) VALUES (?,?) ON CONFLICT(email) DO NOTHING",
                    (email, generate_password_hash(password)))
     return redirect(url_for("market.login"), 303)
 
@@ -181,7 +181,7 @@ def create_admin(email, password):
         raise click.ClickException("Use a valid email and a password of 12 to 128 characters.")
     db = database()
     with db:
-        cursor = db.execute("INSERT OR IGNORE INTO market_accounts(email,password_hash,role) VALUES (?,?, 'admin')",
+        cursor = db.execute("INSERT INTO market_accounts(email,password_hash,role) VALUES (?,?, 'admin') ON CONFLICT(email) DO NOTHING",
                             (email, generate_password_hash(password)))
         if not cursor.rowcount:
             raise click.ClickException("That account already exists.")
@@ -306,7 +306,7 @@ def edit(reference=None):
     reference = reference or "EW-" + uuid4().hex
     with db:
         if row is None:
-            count = db.execute("SELECT COUNT(*) FROM market_listings WHERE owner=?", (actor()["id"],)).fetchone()[0]
+            count = db.execute("SELECT COUNT(*) AS total FROM market_listings WHERE owner=?", (actor()["id"],)).fetchone()["total"]
             if count >= 100:
                 abort(409)
             db.execute("INSERT INTO market_listings(id,owner) VALUES (?,?)", (reference, actor()["id"]))
@@ -622,7 +622,7 @@ def browse():
             used = json.dumps([item["id"] for item in alternatives])
             different = db.execute(f"""SELECT * FROM market_listings WHERE status='published'
                 AND price BETWEEN ? AND ? AND area_sqft BETWEEN ? AND ? AND category<>? {exact}
-                AND (?='' OR json_extract(form,'$.road_access')=?)
+                AND (?='' OR json_extract(form, '$.road_access')=?)
                 AND id NOT IN (SELECT value FROM json_each(?)) ORDER BY {ordering} LIMIT ?""",
                 (minimum, budget, low, high, category, *scope, road, road, used, 4 - len(alternatives))).fetchall()
             alternatives.extend({**display(option), "explanation": "Within budget, a different property type."} for option in different)
