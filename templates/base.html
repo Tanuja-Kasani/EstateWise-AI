@@ -25,7 +25,19 @@
     <link rel="stylesheet" href="/static/css/villa-tour.css">
     <link rel="stylesheet" href="/static/css/tutorial.css">
     <script defer src="/static/js/tutorial.js"></script>
-    <script type="module" src="/static/js/scenes.js"></script>
+
+    {% endif %}
+    {% if page == 'home' or screen in ('browse','edit','detail') %}
+    <link rel="stylesheet" href="/static/css/discover.css">
+    <script defer src="/static/js/nearby.js"></script>
+    {% endif %}
+    {% if page == 'home' or screen in ('detail','browse') %}
+    {% if screen in ('detail','browse') %}
+    <link rel="stylesheet" href="/static/vendor/leaflet/leaflet.css">
+    <script defer src="/static/vendor/leaflet/leaflet.js"></script>
+    {% endif %}
+    <link rel="stylesheet" href="/static/css/buyer.css">
+    <script type="module" src="/static/js/buyer.js"></script>
     {% endif %}
 </head>
 <body>

@@ -1,8 +1,9 @@
-const VERSION = "estatewise-static-2026.12.15-obsidian.2";
+const VERSION = "estatewise-static-2026.12.28-discovery.2";
 const OFFLINE = "/static/pwa/offline.html";
 const ASSETS = new Set([
+    "/static/js/buyer.js", "/static/js/buyer-tools.mjs", "/static/css/buyer.css",
     "/static/css/navigation.css", "/static/css/blue.css", "/static/css/market-design.css",
-    "/static/css/tutorial.css", "/static/js/tutorial.js", "/static/js/scenes.js", "/static/js/architecture-3d.js",
+    "/static/css/tutorial.css", "/static/js/tutorial.js", "/static/js/nearby.js", "/static/css/discover.css", "/static/js/architecture-3d.js",
     "/static/css/villa-tour.css", "/static/css/account.css", "/static/js/account.js",
     OFFLINE, "/static/css/style.css", "/static/js/script.js", "/static/js/ui.js",
     "/static/js/locations.js", "/static/js/wizard.js", "/static/js/properties.js", "/static/js/market.js", "/static/js/marketplace.js",

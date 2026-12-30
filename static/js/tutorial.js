@@ -28,8 +28,6 @@
     const steps = [
         [".languages", t("Welcome to EstateWise", "ఎస్టేట్‌వైజ్‌కు స్వాగతం"),
             t("Choose a language. You can browse without an account.", "భాషను ఎంచుకోండి. ఖాతా లేకుండానే ఆస్తులు చూడవచ్చు.")],
-        ["#quick-search", t("Find a property", "ఆస్తిని వెతకండి"),
-            t("Choose a location and enter the most you want to spend. Search to see seller listings.", "ప్రాంతాన్ని ఎంచుకుని గరిష్ఠ బడ్జెట్ ఇవ్వండి. అమ్మకందారుల ఆస్తుల కోసం వెతకండి.")],
         ["#property-types", t("Choose a category", "ఆస్తి రకాన్ని ఎంచుకోండి"),
             t("Select a photo to browse that property type. Refine the location and price on the results page.", "ఫోటోను ఎంచుకుని ఆ రకం ఆస్తులు చూడండి. ఫలితాల్లో ప్రాంతం, ధరను మార్చవచ్చు.")],
         ["#featured", t("Review your options", "ఎంపికలను పరిశీలించండి"),
@@ -107,6 +105,6 @@
         if (sessionStorage.getItem(key) === "language") {
             sessionStorage.removeItem(key);
             start(1);
-        } else if (!localStorage.getItem(key) && !location.hash) start(0);
+        }
     } catch { /* Replay remains available with storage disabled. */ }
 })();

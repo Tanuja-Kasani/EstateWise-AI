@@ -207,3 +207,41 @@ def test_demo_alternatives_require_consent_to_relax_area(market_app):
     assert 1 <= len(options) <= 4 and not consented["matches"]
     assert all(item["asking_price_inr"] <= 9000000 and item["property_category"] == "Apartments"
                and item["location_explanation"] == "Within budget, below your minimum area." for item in options)
+
+
+def test_nearby_published_pins(market_app):
+    seller = account(market_app.test_client(), "pins@example.invalid")
+    admin = moderator(market_app)
+    buyer = market_app.test_client()
+    buyer.get("/buy")
+    for name, lat in [("Far pin", "16.07"), ("Middle pin", "16.03"),
+                      ("Near pin", "16.01"), ("Hidden pin", "16.02")]:
+        ref = draft(seller, fields(latitude=lat, longitude="81") | {"title": name})
+        if name != "Hidden pin":
+            assert form(seller, f"/my-properties/{ref}/transition", action="submit").status_code == 303
+            assert form(admin, "/moderation/" + ref, action="approve").status_code == 303
+    args = dict(lat="16", lon="81", radius="5", category="Agricultural Land")
+    data = form(buyer, "/buy", **args).data
+    assert data.index(b"Near pin") < data.index(b"Middle pin")
+    assert b"Far pin" not in data and b"Hidden pin" not in data
+    assert b"Far pin" in form(buyer, "/buy", range="10", **args).data
+    assert b"Near pin" not in form(buyer, "/buy", budget="20", **args).data
+    assert b"Near pin" not in form(buyer, "/buy", bedrooms="2", **args).data
+    assert b"Near pin" not in form(buyer, "/buy", **(args | {"category": "Apartments"})).data
+    assert form(buyer, "/buy", **(args | {"lat":"nan"})).status_code == 400
+
+
+def test_public_comparison(market_app):
+    seller = account(market_app.test_client(), "price@example.invalid")
+    admin = moderator(market_app)
+    buyer = market_app.test_client()
+    ref = draft(seller, fields(latitude="16.5", longitude="81.5"))
+    url = f"/listing/{ref}/comparison"
+    assert buyer.get(url).status_code == 404
+    assert form(seller, f"/my-properties/{ref}/transition", action="submit").status_code == 303
+    assert form(admin, "/moderation/" + ref, action="approve").status_code == 303
+    result = buyer.get(url).get_json()
+    assert result["synthetic"] and result["estimate"].startswith("₹")
+    assert result["direction"] in ("higher", "lower", "equal")
+    assert ref.encode() not in buyer.get("/buy?bedrooms=2").data
+    assert buyer.get("/buy?bedrooms=bad").status_code == 400

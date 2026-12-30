@@ -15,7 +15,7 @@ from market import market, latest_listings
 from services.location_service import ROOT
 from services.prediction_service import BASES, BUILT, CATEGORIES, DETACHED, HOMES, SQFT, USES
 
-BUILD_VERSION = "2026.12.15-obsidian.2"
+BUILD_VERSION = "2026.12.28-discovery.2"
 
 
 def local_secret(instance_path):
@@ -69,7 +69,7 @@ def create_app(config=None):
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["Referrer-Policy"] = "same-origin"
         response.headers["Content-Security-Policy"] = (
-            "default-src 'self'; img-src 'self'; style-src 'self'; script-src 'self'; "
+            "default-src 'self'; img-src 'self' https://tile.openstreetmap.org; style-src 'self'; script-src 'self'; "
             "object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
         )
         return response

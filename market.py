@@ -337,6 +337,14 @@ def estimate(reference):
     fields = item["fields"]
     if not row["category"] or not row["location_id"] or row["area_sqft"] <= 0:
         return page("preview", item=item, error="Add a property type, location and area before estimating."), 400
+    try:
+        price = listing_prediction(row, fields)
+    except ValueError:
+        return page("preview", item=item, error="An estimate is unavailable for these details."), 400
+    return page("preview", item=item, estimate_label=indian(round(price)))
+
+
+def listing_prediction(row, fields):
     payload = {"property_category": row["category"], "location_id": row["location_id"],
                "area": float(fields["area"]), "area_unit": fields["area_unit"],
                "area_basis": next(iter(BASES[row["category"]]))}
@@ -349,11 +357,22 @@ def estimate(reference):
                 payload[name] = int(fields[name])
     if fields.get("building_age"):
         payload["building_age_years"] = int(fields["building_age"])
+    return service("predictions").predict(payload)["estimated_price_inr"]
+
+
+@market.get("/listing/<reference>/comparison")
+def comparison(reference):
+    row = public_row(reference)
+    if not row:
+        abort(404)
     try:
-        price = service("predictions").predict(payload)["estimated_price_inr"]
-    except ValueError:
-        return page("preview", item=item, error="An estimate is unavailable for these details."), 400
-    return page("preview", item=item, estimate_label=indian(round(price)))
+        price = round(listing_prediction(row, json.loads(row["form"])))
+    except (ValueError, KeyError, TypeError):
+        return {"available": False}, 422
+    difference = row["price"] - price
+    return {"estimate": indian(price), "gap": indian(abs(difference)),
+            "direction": "higher" if difference > 0 else "lower" if difference < 0 else "equal",
+            "synthetic": True, "basis": next(iter(BASES[row["category"]]))}
 
 
 def audit(db, reference, action, reason):
@@ -566,6 +585,12 @@ def browse():
                     error="Check your search filters." if str(error).startswith(("Unknown location ID", "invalid literal")) else str(error)), 400
     clause = "status='published' AND price BETWEEN ? AND ? AND area_sqft BETWEEN ? AND ?"
     args = [minimum, budget, low, high]
+    bedrooms = query.get("bedrooms", "")
+    if bedrooms:
+        if bedrooms not in {str(i) for i in range(1, 31)}:
+            abort(400)
+        clause += " AND CAST(json_extract(form, '$.bhk') AS TEXT)=?"
+        args.append(bedrooms)
     if road:
         clause += " AND json_extract(form, '$.road_access')=?"
         args.append(road)
@@ -629,3 +654,53 @@ def browse():
     return page("browse", listings=[display(row) for row in rows[:12]], alternatives=alternatives[:4],
                 criteria=query, fields=dict(query, area_unit=unit), location_path=path,
                 next_page=number + 1 if len(rows) > 12 else None)
+
+
+def distance_km(a, b, x, y):
+    """Great-circle distance between two points in degrees."""
+    from math import asin, cos, radians, sin, sqrt
+    a, b, x, y = map(radians, (a, b, x, y))
+    h = sin((x-a)/2)**2 + cos(a)*cos(x)*sin((y-b)/2)**2
+    return 12742 * asin(sqrt(min(1, h)))
+
+
+@market.post("/buy")
+def nearby():
+    form = request.form
+    category = form.get("category", "")
+    try:
+        lat, lon = float(form["lat"]), float(form["lon"])
+        radius = int(form.get("range") or form["radius"])
+        number = int(form.get("page", 1))
+        if not (-90 <= lat <= 90 and -180 <= lon <= 180 and radius in (5, 10, 20)
+                and 1 <= number <= 10000 and (not category or category in CATEGORIES)):
+            abort(400)
+    except (ValueError, KeyError):
+        abort(400)
+    bedrooms = form.get("bedrooms", "")
+    budget = form.get("budget", "")
+    if bedrooms and bedrooms not in {str(i) for i in range(1, 31)}:
+        abort(400)
+    try:
+        ceiling = int(amount(budget, 0, 1000000) * 100000) if budget else None
+    except ValueError:
+        abort(400)
+    matches = []
+    rows = database().execute("""SELECT * FROM market_listings
+        WHERE status='published' AND (?='' OR category=?) ORDER BY id""", (category, category))
+    for row in rows:
+        fields = json.loads(row["form"])
+        if ceiling is not None and row["price"] > ceiling:
+            continue
+        if bedrooms and str(fields.get("bhk")) != bedrooms:
+            continue
+        if fields.get("latitude") and fields.get("longitude"):
+            km = distance_km(lat, lon, float(fields["latitude"]), float(fields["longitude"]))
+            if km <= radius:
+                matches.append((km, row))
+    matches.sort(key=lambda pair: pair[0])
+    start = (number-1)*12
+    listings = [dict(display(row), distance=round(km, 2)) for km, row in matches[start:start+12]]
+    return page("browse", listings=listings, criteria={"category": category, "bedrooms": bedrooms, "budget": budget}, alternatives=[],
+                location_path=[], radius=radius, number=number, more=len(matches)>start+12,
+                lat=lat, lon=lon)

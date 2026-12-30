@@ -14,23 +14,16 @@
      srcset="/static/images/estate/hero-768.webp 768w, /static/images/estate/hero-1440.webp 1440w, /static/images/estate/hero-2048.webp 2048w, /static/images/estate/hero-2880.webp 2880w, /static/images/estate/hero-3600.webp 3600w"
      sizes="(max-width: 624px) 624px, (max-width: 1000px) 1000px, 100vw" alt="{{ tr('Contemporary garden home at dusk','సంధ్యవేళ తోటలో ఆధునిక ఇల్లు') }}" fetchpriority="high">
 <div class="shell">
-<span class="kicker">{{ tr('Property search','ఆస్తుల శోధన') }}</span>
-<h1>{{ tr('Find a place', 'మీకు నచ్చిన') }} <em>{{ tr('of your own.', 'ఆస్తిని కనుగొనండి.') }}</em></h1>
-<p>{{ tr('Explore homes, land and commercial spaces across Andhra Pradesh and Telangana.','మీ బడ్జెట్‌, ప్రాంతాన్ని బట్టి ఇళ్లు, భూములు, వాణిజ్య ఆస్తులు వెతకండి.') }}</p>
-<form id="quick-search" action="/buy">
-<label>{{ tr('Location','ప్రాంతం') }}<select name="location_id"><option value="">{{ tr('Both states','రెండు రాష్ట్రాలు') }}</option><option value="state:28">{{ tr('Andhra Pradesh','ఆంధ్రప్రదేశ్') }}</option><option value="state:36">{{ tr('Telangana','తెలంగాణ') }}</option></select></label>
-<label>{{ t('Property type') }}<select name="category"><option value="">{{ tr('All types','అన్ని రకాలు') }}</option>{% for name,_,_,_ in types %}<option value="{{ name }}">{{ t(name) }}</option>{% endfor %}</select></label>
-<label>{{ t('Maximum budget (lakhs)') }}<input type="number" inputmode="decimal" min="0.00001" max="1000000" step="any" placeholder="{{ tr('Any budget','ఏ బడ్జెట్ అయినా') }}" name="budget"></label>
-<button class="button"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>{{ tr('Search','వెతకండి') }}</button>
-</form>
-<div class="lead-links">
+<span class="kicker">{{ tr('Andhra Pradesh · Telangana','ఆంధ్రప్రదేశ్ · తెలంగాణ') }}</span>
+<h1>{{ tr('Find your next home', 'మీకు నచ్చిన ఇల్లు వెతకండి') }}</h1>
+{% include 'voice.html' %}
+<div class="start-links">
+<a href="/buy">{{ tr('Browse all','అన్నీ చూడండి') }}</a>
 <a href="/sell">{{ t('Sell Property') }}</a>
-<a id="lead-decision" href="{{ url_for('decision') }}">{{ t('Decision Assistant') }}</a>
-<button type="button" id="tutorial-replay">{{ tr('Help & tutorial','సహాయం, సూచనలు') }}</button>
 </div>
 </div></section>
 <section class="shell block" id="property-types">
-<h2>{{ tr('Search by property type','ఆస్తి రకాన్ని ఎంచుకోండి') }}</h2>
+<h2>{{ tr('What are you looking for?','ఆస్తి రకాన్ని ఎంచుకోండి') }}</h2>
 {% macro photo(file,alt,scene=false) %}
 {% set root = '/static/images/estate/' ~ ('' if scene else 'card-') ~ file ~ '-' %}
 <img loading="lazy" decoding="async" width="960" height="640" alt="{{ alt if scene else '' }}"
@@ -42,7 +35,7 @@
      srcset="{{ root }}480.webp 480w, {{ root }}800.webp 800w, {{ root }}1280.webp 1280w, {{ root }}1920.webp 1920w"
 {% endif %}>
 {% endmacro %}
-<div class="types">{% for name,file,alt,desc in types %}
+<div class="types">{% for name,file,alt,desc in [types[1], types[3], types[5], types[4], types[0], types[2]] %}
 <a class="category-card" href="{{ browse(name) }}">
 {{ photo(file,alt) }}
 <span>{{ t(name) }}</span></a>
@@ -53,23 +46,16 @@
 <article>{% if item.photos %}<img loading="lazy" src="{{ url_for('market.photo',image_id=item.photos[0]) }}" alt="{{ item.fields.title }}">{% endif %}
 <h3>{{ item.fields.title }}</h3>{{ item.path | map(attribute='name') | join(', ') }}
 <p><strong>{{ item.price_label }}</strong> · {{ t(item.category) }} · {{ item.fields.area }} {{ item.fields.area_unit }}</p>
-{% for key,label in [('bhk','BHK'),('bathrooms',tr('Bathrooms','స్నానపు గదులు')),('amenities',tr('Amenities','సదుపాయాలు')),('road_access',tr('Road access','రోడ్డు సదుపాయం'))] %}{% if item.fields.get(key) %}<p>{{ label }} · {{ item.fields[key] }}</p>{% endif %}{% endfor %}
 <a class="button" href="{{ url_for('market.detail',reference=item.id) }}">{{ tr('View Details','వివరాలు చూడండి') }}</a></article>
 {% endfor %}</div>{% else %}
 <p>{{ tr('No seller listings have been published yet. Try the demo catalogue to practise searching. Demo properties are not for sale.','ఇంకా విక్రేతల ఆస్తులు ప్రచురించలేదు. ఎలా వెతకాలో తెలుసుకోవడానికి నమూనా ఆస్తులు చూడండి. అవి అమ్మకానికి లేవు.') }}</p>
 <a class="button" href="{{ url_for('find') }}">{{ t('Demo Properties') }}</a>
 {% endif %}
 <a class="button secondary" href="/buy">{{ t('Browse seller listings') }} →</a></section>
-<section class="opportunities"><div class="shell block">
-<div class="journey-heading"><h2>{{ tr('Explore Property Opportunities','ఆస్తుల రకాలు తెలుసుకోండి') }}</h2>
-<a href="#tools">{{ tr('Skip to property tools','ఆస్తి సాధనాలకు వెళ్లండి') }} ↓</a></div>
-<div class="scene-track"><div class="journey">{% for name,file,alt,desc in types %}
-<article><figure>{{ photo(file,alt,true) }}</figure>
-<div><small>0{{ loop.index }} / 06</small><h3>{{ t(name) }}</h3><p>{{ desc }}</p><a class="button" href="{{ browse(name) }}">{{ tr('Explore ' ~ name, t(name) ~ ' చూడండి') }} →</a></div></article>
-{% endfor %}
-<div class="scene-index" hidden>{% for name,file,alt,desc in types %}<button type="button" aria-label="{{ t(name) }}">0{{ loop.index }}</button>{% endfor %}</div>
-</div></div></div></section>
 <div class="shell block" id="tools"><h2>{{ tr('Property tools','ఆస్తి సాధనాలు') }}</h2>
+<div class="start-links">
+<a id="lead-decision" href="{{ url_for('decision') }}">{{ t('Decision Assistant') }}</a>
+<button type="button" id="tutorial-replay">{{ tr('Help','సహాయం') }}</button></div>
 <div class="benefits">
 <a href="{{ url_for('compare') }}">{{ t('Compare Properties') }} <span>{{ tr('Review options side by side.','ఆస్తులను పక్కపక్కన పోల్చండి.') }}</span></a>
 <a href="{{ url_for('estimate') }}">{{ t('Check Price') }} <span>{{ tr('Estimate a price using simulated data.','నమూనా డేటాతో ధర అంచనా చూడండి.') }}</span></a>

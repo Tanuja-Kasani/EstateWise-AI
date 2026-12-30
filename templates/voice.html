@@ -1,0 +1,11 @@
+{% set tel = lang == 'te' %}
+<form class="voice-find" hidden data-category="{{ criteria.get('category','') if screen == 'browse' else '' }}">
+    <div class="voice-row">
+        <input name="words" maxlength="180" required aria-label="{{ 'ప్రాంతం లేదా ఆస్తి' if tel else 'Area or property' }}" placeholder="{{ 'భీమవరం 2 బెడ్‌రూమ్' if tel else 'Bhimavaram 2 BHK' }}">
+        <button type="button" hidden data-mic aria-label="తెలుగులో చెప్పండి · Speak in Telugu" title="Speak in Telugu">
+            <svg width="20" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v4"/></svg>తెలుగు
+        </button>
+        <button aria-label="{{ t('Search') }}" type="submit"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></button>
+    </div>
+    <div role="status"></div><div class="place-choices"></div>
+</form>

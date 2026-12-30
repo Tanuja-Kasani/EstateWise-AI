@@ -1,0 +1,16 @@
+<section class="buyer-box">
+    <h3>{{ copy2('Asking price vs AI estimate','అమ్మకం ధర, AI అంచనా') }}</h3>
+    <p>{{ copy2('Simulated data only. This is not a market valuation.','నమూనా డేటా ఆధారంగా మాత్రమే. ఇది మార్కెట్ విలువ కాదు.') }}</p>
+    <button type="button" class="button" data-estimate="{{ url_for('market.comparison',reference=item.id) }}">{{ copy2('Compare price','ధర పోల్చండి') }}</button>
+    <div role="status" class="price-result"></div>
+</section>
+<details class="buyer-box">
+    <summary>{{ copy2('Monthly EMI calculator','నెలవారీ EMI లెక్కించండి') }}</summary>
+    <form id="emi">
+        <label>{{ copy2('Loan amount (₹)','రుణం (₹)') }}<input name="principal" type="number" value="{{ (item.price * 0.8)|round|int }}" min="1" max="1000000000000" required></label>
+        <label>{{ copy2('Annual interest (%)','వార్షిక వడ్డీ (%)') }}<input name="rate" type="number" value="8.5" min="0" max="100" step="any" required></label>
+        <label>{{ copy2('Years','సంవత్సరాలు') }}<input name="years" type="number" min="1" max="40" value="20" required></label>
+        <output aria-live="polite"></output>
+    </form>
+    <small>{{ copy2('Example loan of 80% of the asking price. Fixed rate, excluding fees.','ఉదాహరణకు అమ్మకం ధరలో 80% రుణం. స్థిర వడ్డీ, రుసుములు కలపలేదు.') }}</small>
+</details>

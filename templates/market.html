@@ -27,12 +27,24 @@
 {% macro area_label(item) -%}
 {% for value,unit in item.area_parts %}{{ value }} {{ t(unit) }}{% if not loop.last %} · {% endif %}{% endfor %}
 {%- endmacro %}
+{% macro copy2(en,te) %}{{ te if lang == 'te' else en }}{% endmacro %}
+{% macro pin(item) %}{% if item.fields.latitude and item.fields.longitude %}
+data-pin="{{ item.fields.latitude }},{{ item.fields.longitude }}" data-label="{{ item.price_label }} · {{ item.fields.title }}" data-href="{{ url_for('market.detail',reference=item.id) }}"
+{% endif %}{% endmacro %}
+{% macro map_panel() %}
+<details class="pin-panel" hidden>
+<summary>{{ copy2('Show map','మ్యాప్‌లో చూడండి') }}</summary>
+<div id="pin-map" aria-label="{{ copy2('Property map','ఆస్తుల మ్యాప్') }}"></div>
+<p role="status"></p><div class="pin-links"></div>
+</details>
+{% endmacro %}
 {% macro listing_card(item) %}
-<article class="card"><a class="listing-link" href="{{ url_for('market.detail',reference=item.id) }}">
+<article class="card sale-card" {{ pin(item) }}><a class="listing-link" href="{{ url_for('market.detail',reference=item.id) }}">
 {% if item.photos %}<img class="seller-photo" src="{{ url_for('market.photo',image_id=item.photos[0]) }}" alt="" width="480" height="320" loading="lazy">{% endif %}
 <h3 class="listing-link-title">{{ item.fields.title }}</h3></a><div class="card-body">
 <strong class="price">{{ item.price_compact or item.price_label }}{% if item.compact_unit %} {{ t(item.compact_unit) }}{% endif %}</strong>
-<p>{{ t(item.category) }} · {{ area_label(item) }}</p>
+{% if item.distance is defined %}<strong>{{ item.distance }} {{ 'కి.మీ. దూరం' if lang == 'te' else 'km away' }}</strong>{% endif %}
+<p>{{ t(item.category) }} · {% if item.fields.bhk %}{{ item.fields.bhk }} BHK · {% endif %}{{ area_label(item) }}</p>
 <p>{{ item.path | map(attribute='name') | join(' › ') }}</p>
 <p class="caption">{{ t('Seller-listed property') }} · {{ t('Published') }}</p>
 {% if item.explanation %}<p>{{ t(item.explanation) }}</p>
@@ -63,7 +75,7 @@
 
 {% block content %}
 <section class="shell section page-shell seller-page{% if screen in ('register','login') %} account-page{% endif %}">
-<h1>{{ title }}</h1>
+<h1>{{ t(criteria.category) if screen == 'browse' and criteria.category else title }}</h1>
 {% if error and screen not in ('register','login') %}<p role="alert" data-error="true">{{ t(error) }}</p>{% endif %}
 {% if notice %}<p role="status">{{ t(notice) }}</p>{% endif %}
 {% if screen == 'error' %}
@@ -148,6 +160,7 @@
 {{ input('phone','Contact phone (+91)','tel',maximum=13) }}
 {{ checkbox('publish_phone','Publish this phone number') }}{{ checkbox('whatsapp','Allow WhatsApp enquiries') }}
 {{ input('maps','Google Maps link','url',maximum=500) }}{{ input('visits','Visit instructions',maximum=400) }}
+<button class="button secondary" type="button" data-locate hidden>{{ 'ప్రస్తుత స్థానాన్ని ఆస్తి పిన్‌గా పెట్టండి' if lang=='te' else 'Use current location as public property pin' }}</button><p role="status" data-geo></p>
 <div class="fields">{{ input('latitude','Latitude',maximum=20) }}{{ input('longitude','Longitude',maximum=20) }}</div>
 {{ checkbox('authorized','I own this property or have permission to list it.') }}
 {{ checkbox('publish_consent','I agree to publish these details and photos after review.') }}
@@ -162,13 +175,25 @@
 <form method="post" enctype="multipart/form-data" action="{{ url_for('market.upload',reference=item.id) }}">{{ token() }}<label>{{ t('Choose a photo') }}<input name="photo" type="file" accept="image/jpeg,image/png,image/webp" required></label><button class="button">{{ t('Upload photo') }}</button></form>
 </section>{% elif not item %}<p>{{ t('Save a draft before adding photos.') }}</p>{% endif %}
 {% elif screen in ('preview','detail') %}
-<article class="panel"><h2>{{ item.fields.title or t('Untitled property') }}</h2>
+<article class="panel"{% if screen == 'detail' %} id="buyer-detail" {{ pin(item) }}{% endif %}><h2>{{ item.fields.title or t('Untitled property') }}</h2>
 {% if item.price %}<strong class="listing-title-price">{{ item.price_label }}</strong>{% endif %}
 {% if screen == 'detail' %}<p class="notice">{{ t('Seller-listed property. The platform has not verified ownership, identity or availability.') }}</p>{% endif %}
 {% if item.photos %}<div class="seller-gallery" data-photo-gallery>
 {% for image in item.photos %}<a class="gallery-trigger" data-gallery-photo href="{{ url_for('market.photo',image_id=image) }}" aria-label="{{ t('Enlarge photo') }} {{ loop.index }}">
 <img class="seller-photo" src="{{ url_for('market.photo',image_id=image) }}" alt="{{ t('Photo supplied by the seller') }} · {{ loop.index }}" width="480" height="320" loading="lazy"></a>{% endfor %}
-</div>{% endif %}{{ facts(item) }}
+</div>{% endif %}
+{% if screen == 'detail' %}
+<div class="property-summary">
+<strong>{{ t(item.category) }}</strong><span>{{ area_label(item) }}</span>
+{% if item.fields.bhk %}<span>{{ item.fields.bhk }} BHK</span>{% endif %}
+{% if item.fields.bathrooms %}<span>{{ item.fields.bathrooms }} {{ t('Bathrooms') }}</span>{% endif %}
+</div>
+<p>{{ item.path | map(attribute='name') | join(' › ') }}</p>
+{% if item.fields.phone %}<a class="button" href="tel:{{ item.fields.phone }}">{{ t('Contact Seller') }}</a>{% endif %}
+{{ map_panel() }}
+{% include 'finance.html' %}
+<details class="buyer-box"><summary>{{ t('Property Details') }}</summary>{{ facts(item) }}</details>
+{% else %}{{ facts(item) }}{% endif %}
 {% if screen == 'preview' %}
 <dl class="facts">
 <dt>{{ t('Contact Seller') }}</dt><dd>{% if item.fields.publish_phone and item.fields.phone %}{{ item.fields.phone }}{% if item.fields.whatsapp %} · WhatsApp{% endif %}{% else %}{{ t('The seller has not shared contact details.') }}{% endif %}</dd>
@@ -189,11 +214,30 @@
 <details><summary>{{ t('Report Listing') }}</summary><form method="post" action="{{ url_for('market.report',reference=item.id) }}">{{ token() }}<label>{{ t('Report reason') }}<textarea name="reason" minlength="5" maxlength="500" required></textarea></label><button class="button">{{ t('Send report') }}</button></form></details>
 {% endif %}</article>
 {% elif screen == 'browse' %}
-<p>{{ t('Browse properties submitted by sellers.') }} <a href="{{ url_for('find') }}">{{ t('Demo Properties') }}</a></p>
+{% macro local(en,te) %}{{ te if lang == 'te' else en }}{% endmacro %}
+{% include 'voice.html' %}
+<form id="near" method="post" action="/buy">
+{% for key in ("bedrooms","budget") %}<input type="hidden" name="{{ key }}" value="{{ criteria.get(key,'') }}">{% endfor %}
+{{ token() }}
+<input type="hidden" name="category" value="{{ criteria.get('category','') }}">
+<input type="hidden" name="lat" value="{{ lat }}">
+<input type="hidden" name="lon" value="{{ lon }}">
+<div class="near-actions">
+<button type="button" class="button" data-locate hidden>◎ {{ local('Use my location','నా స్థానం వాడండి') }}</button>
+{% if radius %}
+{% for km in [5,10,20] %}<button class="button secondary" name="range" value="{{ km }}" aria-pressed="{{ 'true' if radius == km else 'false' }}">{{ km }} km</button>{% endfor %}
+{% endif %}<input type="hidden" name="radius" value="{{ radius or 5 }}">
+</div>
+<p role="status" data-geo></p>
+<small>{{ local('Only listings with map pins appear nearby. Distances are straight-line.','మ్యాప్‌లో గుర్తించిన ఆస్తులే కనిపిస్తాయి. దూరం నేరుగా కొలుస్తాం.') }}</small>
+</form>
+<details id="filters"{% if error or not listings and not radius and criteria.get('location_id') %} open{% endif %}>
+<summary>{{ local('Choose an area or set filters','ప్రాంతం లేదా ధర ఎంచుకోండి') }}</summary>
 <form class="panel" method="get" action="{{ url_for('market.browse') }}" id="seller-search"><a href="/buy">{{ t('Clear filters') }}</a><div class="fields">
 <label>{{ t('Property type') }}<select name="category"><option value="">{{ t('Any property type') }}</option>{% for type in categories %}<option value="{{ type }}"{% if criteria.get('category') == type %} selected{% endif %}>{{ t(type) }}</option>{% endfor %}</select></label>
 <label>{{ t('Maximum budget (lakhs)') }}<input type="number" name="budget" step="any" min="0" value="{{ criteria.get('budget','') }}"></label>
 {{ input('min_budget','Minimum budget (lakhs)','number') }}
+<label>{{ t('Bedrooms') }}<input name="bedrooms" type="number" min="1" max="30" value="{{ criteria.get('bedrooms','') }}"></label>
 <label>{{ t('Sort results') }}<select name="sort">{% for value,label in [('new','Newest first'),('low','Lowest price first'),('high','Highest price first')] %}<option value="{{ value }}"{% if criteria.get('sort') == value %} selected{% endif %}>{{ t(label) }}</option>{% endfor %}</select></label>
 </div>{{ fields_location('buy',criteria.get('location_id','')) }}
 <details{% if criteria.get('area_min') or criteria.get('area_max') or criteria.get('road') or criteria.get('other_states') or criteria.get('smaller_area') or criteria.get('other_categories') %} open{% endif %}><summary>{{ t('Advanced preferences') }}</summary>
@@ -201,16 +245,23 @@
 {{ checkbox('other_states','Include options in other states if there are no matches') }}
 {{ checkbox('smaller_area','Include smaller properties if there are no matches') }}
 {{ checkbox('other_categories','Include other property types if there are no matches') }}</details>
-<div class="actions"><button class="button">{{ t('Search seller listings') }}</button></div></form>
-{% if listings %}<div class="cards">{% for item in listings %}{{ listing_card(item) }}{% endfor %}</div>
+<div class="actions"><button class="button">{{ t('Search seller listings') }}</button></div></form></details>
+{% if not radius %}<h2>{{ local('Seller listings','విక్రేతల ఆస్తులు') }}</h2>{% endif %}
+{% if listings %}{{ map_panel() }}<div class="cards">{% for item in listings %}{{ listing_card(item) }}{% endfor %}</div>
+{% elif radius %}<p>{{ local('No pinned properties within','ఈ పరిధిలో ఆస్తులు లేవు') }} {{ radius }} km.</p>
+<a class="button secondary" href="{{ url_for('market.browse',category=criteria.category) }}">{{ local('See all areas','అన్ని ప్రాంతాలు') }}</a>
 {% else %}<p>{{ t('No published seller listings match these filters. Change the options above to try again.') }}</p>
-<div class="actions"><a class="button secondary" href="#seller-search">{{ t('Edit Search') }}</a>
+<div class="actions"><a class="button secondary" href="#filters" data-edit>{{ t('Edit Search') }}</a>
 <a class="button secondary" href="{{ url_for('find') }}">{{ t('Demo Properties') }}</a>
 <a class="button secondary" href="/sell">{{ t('Sell Property') }}</a>
 {% if location_path|length > 1 %}<a class="button secondary" href="{{ url_for('market.browse', **dict(criteria, location_id=location_path[0].location_id, page=1)) }}">{{ t('Explore Other Areas') }}</a>{% endif %}</div>{% endif %}
 {% if alternatives %}<h2>{{ t('Other options within your budget') }}</h2><div class="cards">{% for item in alternatives %}{{ listing_card(item) }}{% endfor %}</div>{% endif %}
 {% if criteria.get('page',1)|int > 1 %}<a class="button secondary" href="{{ url_for('market.browse', **dict(criteria, page=criteria.page|int - 1)) }}">{{ t('Previous page') }}</a>{% endif %}
 {% if next_page %}<a class="button secondary" href="{{ url_for('market.browse', **dict(criteria, page=next_page)) }}">{{ t('Next page') }}</a>{% endif %}
+{% if radius %}
+{% for n in [number-1, number+1] if (n>0 and n<number) or (n>number and more) %}
+<button class="button" form="near" name="page" value="{{ n }}">{{ t('Previous page' if n<number else 'Next page') }}</button>
+{% endfor %}{% endif %}
 {% elif screen == 'moderation' %}
 <h2>{{ t('Pending approval') }}</h2>
 {% for item in listings %}<article class="panel"><h3>{{ item.fields.title }}</h3>{{ facts(item) }}<div class="seller-gallery">{{ photos(item,true) }}</div>
