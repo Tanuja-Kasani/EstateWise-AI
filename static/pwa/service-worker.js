@@ -1,4 +1,4 @@
-const VERSION = "estatewise-static-2026.12.28-discovery.2";
+const VERSION = "estatewise-static-2026.12.28-discovery.3";
 const OFFLINE = "/static/pwa/offline.html";
 const ASSETS = new Set([
     "/static/js/buyer.js", "/static/js/buyer-tools.mjs", "/static/css/buyer.css",

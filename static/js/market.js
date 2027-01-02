@@ -26,10 +26,10 @@ export async function initMarket(page) {
             type: "line", data: { labels, datasets },
             options: { responsive: true, maintainAspectRatio: false, animation: false, spanGaps: false,
                 interaction: { mode: "index", intersect: false },
-                color: "#D1BBAA",
-                scales: { x: { ticks: { maxTicksLimit: 8, color: "#D1BBAA" }, grid: { color: "#554138" } },
-                    y: { ticks: { color: "#D1BBAA" }, grid: { color: "#554138" },
-                        title: { display: true, text: axis, color: "#FFF2E5" } } } }
+                color: "#47645B",
+                scales: { x: { ticks: { maxTicksLimit: 8, color: "#47645B" }, grid: { color: "#CCDAD4" } },
+                    y: { ticks: { color: "#47645B" }, grid: { color: "#CCDAD4" },
+                        title: { display: true, text: axis, color: "#09644F" } } } }
         });
     }
 
@@ -41,7 +41,7 @@ export async function initMarket(page) {
         const index = t("Index level");
         const datasets = [{
             label: isForecast ? t("Observed index") : byId("history-measure").selectedOptions[0].text,
-            data: past.map(row => row[measure]), borderColor: "#FFF2E5", backgroundColor: "#FFF2E5", pointRadius: 1
+            data: past.map(row => row[measure]), borderColor: "#09644F", backgroundColor: "#09644F", pointRadius: 1
         }];
         const years = Number(filters.find(input => input.checked)?.value);
         const horizon = isForecast ? projections.horizons.find(item => item.years === years) : null;
@@ -51,13 +51,13 @@ export async function initMarket(page) {
         byId("backtest").replaceChildren();
         if (last) {
             datasets.push({
-                label: t("Experimental forecast"), borderColor: "#D99A70", borderDash: [7, 5],
+                label: t("Experimental forecast"), borderColor: "#936324", borderDash: [7, 5],
                 data: [...Array(past.length - 1).fill(null), past.at(-1).index, ...future.map(row => row.index)]
             });
             if (last.lower != null && last.upper != null) {
                 datasets.push({ type: "bar", label: t("Endpoint uncertainty range"), barThickness: 9,
                     data: [...Array(past.length + future.length - 1).fill(null), [last.lower, last.upper]],
-                    backgroundColor: "#D99A7088" });
+                    backgroundColor: "#93632488" });
                 byId("market-range").textContent = `${t("Approximate range")} (${Math.round(horizon.interval.nominal_level * 100)}%): ${decimal(last.lower)}–${decimal(last.upper)} ${t("index points")}`;
             } else byId("market-range").textContent = t("Not enough data to show a range.");
             byId("backtest").append(table(["Backtest method", "Test MAE", "Test RMSE", "Test endpoints"].map(x => t(x)),

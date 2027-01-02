@@ -1,16 +1,3 @@
-body:has(.discovery), body:has(:is(#near,#buyer-detail)) {
-    color-scheme: light;
-    --paper:#faf9f4; --surface:white; --surface-raised:#f1f5ef; --input:white;
-    --ink:#103e34; --muted:#47645b; --line:#ccdad4; --control-line:#758e82;
-    --accent:#09644f; --accent-hover:#074837; --accent-ink:white; --focus:#bb751e;
-    --gold:#936324; --error:#ab2525;
-    background:var(--paper); color:var(--ink);
-}
-body:has(.discovery) :is(.site-header,.site-footer),
-body:has(:is(#near,#buyer-detail)) :is(.site-header,.site-footer) {
-    --paper:#082f29; --surface:#103e34; --ink:white; --accent:#f7d693; --accent-ink:#082f29;
-    background:var(--paper);color:white;
-}
 .discovery .lead-photo {padding:clamp(2rem,5vw,5rem) 0;color:white}
 .discovery .lead-photo:after {background:linear-gradient(95deg,#042d29f5, #062e287a 54%, #09251e08)}
 .discovery .lead-photo h1 {max-width:13ch;color:white;line-height:1.1;margin:1rem 0 1.5rem}
@@ -45,15 +32,8 @@ html[lang=te] .discovery h1 {line-height:1.4;letter-spacing:0}
     .start-links a {font-size:.9rem;padding:.75rem}
 }
 .discovery .lead-photo > img {height:100%}
-body .site-header .quick-buy {color:#f6d694}
-body .site-header .languages a[aria-current=true] {background:#f6d694;color:#082f29}
-body .site-header .languages a:not([aria-current]) {color:white}
-body .site-header .languages a:hover {background:#245247;color:white}
-body .site-header nav a {color:white}
-body .site-header nav a:hover {background:#245247}
 #near [data-locate]:disabled {opacity:.7}
 .discovery .types .category-card span:after {
     content:"";width:.45rem;height:.45rem;flex:none;margin-right:.35rem;
     border-top:2px solid;border-right:2px solid;transform:rotate(45deg);
 }
-body .site-header nav a[href="/register"] {background:#f6d694;color:#082f29}

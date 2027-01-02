@@ -15,7 +15,7 @@ from market import market, latest_listings
 from services.location_service import ROOT
 from services.prediction_service import BASES, BUILT, CATEGORIES, DETACHED, HOMES, SQFT, USES
 
-BUILD_VERSION = "2026.12.28-discovery.2"
+BUILD_VERSION = "2026.12.28-discovery.3"
 
 
 def local_secret(instance_path):

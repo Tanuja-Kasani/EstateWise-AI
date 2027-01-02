@@ -1,17 +1,23 @@
 /* Shared screen theme. Keep native print reports independent. */
 @media screen {
     :root {
-        color-scheme:dark;
-        --paper:#090d14; --surface:#101b2c; --surface-raised:#1b2534; --input:#0b1320;
-        --ink:#f3f4f6; --muted:#afbdcf; --line:#2e3949; --control-line:#657387;
-        --accent:#d5b985; --accent-hover:#f3dbab; --accent-ink:#100f0c; --focus:#f4d797;
-        --gold:#c8a876; --error:#ffaea9; --warning:#f3ca85; --success:#9adbb6;
+        color-scheme:light;
+        --paper:#faf9f4; --surface:#fff; --surface-raised:#f1f5ef; --input:#fff;
+        --ink:#103e34; --muted:#47645b; --line:#ccdad4; --control-line:#758e82;
+        --accent:#09644f; --accent-hover:#074837; --accent-ink:white; --focus:#996118;
+        --gold:#936324; --error:#ab2525; --warning:#83540f; --success:#09644f;
         --radius:8px; --field-radius:10px; --image-radius:14px; --panel-radius:15px; --surface-radius:18px;
         --section-space:clamp(2rem,4vw,4rem);
         --display-font:Georgia,"Times New Roman",serif;
-        --lift:0 12px 32px #0003; --feedback:180ms ease-out;
+        --lift:0 12px 32px #103e341a; --feedback:180ms ease-out;
     }
-    .site-header,.site-footer {background:var(--paper);--ink:#f3f4f6;--accent:#d5b985;--muted:#afbdcf}
+    .site-header,.site-footer {
+        --paper:#082f29; --surface:#103e34; --surface-raised:#245247;
+        --ink:white; --muted:#c4dbd3; --accent:#f7d693; --accent-hover:#ffdf9c;
+        --accent-ink:#082f29; --gold:#f6d694; --focus:#ffdf9c; --line:#42675f;
+        background:var(--paper);color:var(--ink);
+    }
+    .tint {background:var(--surface-raised)}
     .site-header {border-bottom:1px solid #ffffff17}
     .site-footer {border-top:1px solid var(--line)}
     .site-header .header-inner,.site-footer .footer-inner {max-width:var(--rail)}
@@ -20,7 +26,10 @@
     .site-header .nav-more-links {background:var(--surface);box-shadow:var(--lift)}
     .site-header nav a.register-link {padding:.4rem 1.1rem;background:var(--gold);color:var(--accent-ink);border-radius:99px;justify-content:center}
     .site-header nav a.register-link:hover {background:var(--accent-hover)}
-    .site-header .languages a[aria-current] {background:var(--surface-raised);color:var(--ink)}
+    .site-header .languages a[aria-current] {background:var(--gold);color:var(--accent-ink)}
+    .site-header .languages a:not([aria-current]) {color:var(--ink)}
+    .site-header .languages a:not([aria-current]):hover {background:var(--surface-raised)}
+    .site-header nav a:not(.register-link):hover {background:var(--surface-raised)}
     .site-header .quick-buy,#property-gallery .gallery-header button {color:var(--accent-hover)}
     #property-gallery button.secondary {background-color:var(--surface)}
     body :focus-visible {outline:3px solid var(--focus);outline-offset:4px;box-shadow:0 0 0 2px #090d14}
@@ -37,7 +46,7 @@
     body .button.secondary:hover {border-color:var(--gold);color:var(--accent-hover)}
     body .button:is([value=withdraw],[value=reject],[value=delete]) {background:#982237;color:white}
     body button[aria-busy=true] {cursor:progress}
-    body .button:disabled {background:#273143;color:#b3bfce;cursor:default}
+    body .button:disabled {background:#e2ebe6;color:#49635a;cursor:default}
     #app :is(input:not([type=checkbox],[type=radio]),select,textarea) {border-radius:var(--field-radius);scroll-margin-block:4rem;accent-color:var(--gold)}
     #app :is(input,select,textarea):focus {border-color:var(--accent)}
     #app :is(input,select,textarea)[aria-invalid=true] {border-color:var(--error)}
